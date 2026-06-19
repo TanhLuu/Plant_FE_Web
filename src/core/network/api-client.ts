@@ -131,6 +131,11 @@ class ApiClient {
     return this.unwrap<T>(response);
   }
 
+  async postVoid(url: string, data?: unknown): Promise<void> {
+    const response = await this.instance.post<ApiEnvelope<unknown>>(url, data);
+    this.unwrapVoid(response);
+  }
+
   async put<T>(url: string, data?: unknown): Promise<T> {
     const response = await this.instance.put<ApiEnvelope<T>>(url, data);
     return this.unwrap<T>(response);

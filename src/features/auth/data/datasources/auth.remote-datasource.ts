@@ -11,8 +11,8 @@ export const authRemoteDataSource = {
     return apiClient.post(API_ENDPOINTS.auth.refresh, data);
   },
 
-  async logout(): Promise<void> {
-    return apiClient.post(API_ENDPOINTS.auth.logout);
+  async logout(refreshToken: string): Promise<void> {
+    return apiClient.postVoid(API_ENDPOINTS.auth.logout, { refreshToken });
   },
 
   async getCurrentUser(): Promise<User> {

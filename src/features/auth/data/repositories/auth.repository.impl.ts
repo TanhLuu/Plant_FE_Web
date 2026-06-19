@@ -1,6 +1,7 @@
 import { authRemoteDataSource } from '../datasources/auth.remote-datasource';
 import { AuthRepository } from '../../domain/repositories/auth.repository.interface';
 import { AuthResponse, LoginRequest, User } from '../models/auth.model';
+import Cookies from 'js-cookie';
 
 export class AuthRepositoryImpl implements AuthRepository {
   async login(data: LoginRequest): Promise<AuthResponse> {
@@ -8,7 +9,8 @@ export class AuthRepositoryImpl implements AuthRepository {
   }
 
   async logout(): Promise<void> {
-    return authRemoteDataSource.logout();
+    const refreshToken = Cookies.get('refreshToken') || '';
+    return authRemoteDataSource.logout(refreshToken);
   }
 
   async getCurrentUser(): Promise<User> {
