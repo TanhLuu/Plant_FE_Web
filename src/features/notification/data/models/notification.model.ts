@@ -1,11 +1,16 @@
 export interface Notification {
   id: number;
+  userId: number;
+  senderId?: number;
   title: string;
   message: string;
-  type: 'info' | 'warning' | 'success' | 'error';
-  read: boolean;
+  notificationType?: string;
   link?: string;
+  isRead: boolean;
   createdAt: string;
+  readAt?: string;
+  relatedEntityType?: string;
+  relatedEntityId?: number;
 }
 
 export interface AdminStats {

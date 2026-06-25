@@ -23,6 +23,14 @@ export const notificationRemoteDataSource = {
     return apiClient.put(API_ENDPOINTS.notifications.readAll);
   },
 
+  async deleteNotification(id: number): Promise<void> {
+    return apiClient.delete(API_ENDPOINTS.notifications.delete(id));
+  },
+
+  async deleteAllNotifications(): Promise<void> {
+    return apiClient.delete(API_ENDPOINTS.notifications.deleteAll);
+  },
+
   async getAdminStats(): Promise<AdminStats> {
     return apiClient.get<AdminStats>(API_ENDPOINTS.admin.stats);
   },

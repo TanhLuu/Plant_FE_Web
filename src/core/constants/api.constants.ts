@@ -64,6 +64,8 @@ export const API_ENDPOINTS = {
     unreadCount: '/api/notifications/unread/count',
     read: (id: number) => `/api/notifications/${id}/read`,
     readAll: '/api/notifications/read-all',
+    delete: (id: number) => `/api/notifications/${id}`,
+    deleteAll: '/api/notifications',
   },
 
   // ============ ADMIN ENDPOINTS ============

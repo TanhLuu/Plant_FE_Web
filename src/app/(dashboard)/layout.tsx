@@ -5,6 +5,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { LayoutDashboard, MessageSquare, Bell, Settings, LogOut, Leaf, Sprout, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/core/store/auth.store';
+import { NotificationBell } from '@/components/NotificationBell';
+import { NotificationProvider } from '@/core/store/notification.store';
 import { logoutUseCase } from '@/features/auth/domain/usecases/auth.usecases';
 import { toast } from 'sonner';
 import { UserRole } from '@/core/constants';
@@ -66,6 +68,7 @@ export default function DashboardLayout({
   );
 
   return (
+    <NotificationProvider>
     <div className="min-h-screen bg-gray-100">
       {/* Sidebar */}
       <div className="fixed inset-y-0 left-0 w-64 bg-white shadow-lg">
@@ -137,9 +140,7 @@ export default function DashboardLayout({
             </p>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/notifications" className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
-              <Bell className="w-5 h-5" />
-            </Link>
+            <NotificationBell />
             <Link href="/profile" className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
               <Settings className="w-5 h-5" />
             </Link>
@@ -149,5 +150,6 @@ export default function DashboardLayout({
         {children}
       </div>
     </div>
+    </NotificationProvider>
   );
 }

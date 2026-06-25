@@ -23,6 +23,14 @@ export class NotificationRepositoryImpl implements NotificationRepository {
     return notificationRemoteDataSource.markAllAsRead();
   }
 
+  async deleteNotification(id: number): Promise<void> {
+    return notificationRemoteDataSource.deleteNotification(id);
+  }
+
+  async deleteAllNotifications(): Promise<void> {
+    return notificationRemoteDataSource.deleteAllNotifications();
+  }
+
   async getAdminStats(): Promise<AdminStats> {
     return notificationRemoteDataSource.getAdminStats();
   }

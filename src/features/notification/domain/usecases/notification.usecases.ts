@@ -20,6 +20,14 @@ export const markAllAsReadUseCase = async () => {
   return notificationRepository.markAllAsRead();
 };
 
+export const deleteNotificationUseCase = async (id: number) => {
+  return notificationRepository.deleteNotification(id);
+};
+
+export const deleteAllNotificationsUseCase = async () => {
+  return notificationRepository.deleteAllNotifications();
+};
+
 export const getAdminStatsUseCase = async () => {
   return notificationRepository.getAdminStats();
 };

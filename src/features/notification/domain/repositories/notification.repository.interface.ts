@@ -6,5 +6,7 @@ export interface NotificationRepository {
   getUnreadCount(): Promise<number>;
   markAsRead(id: number): Promise<void>;
   markAllAsRead(): Promise<void>;
+  deleteNotification(id: number): Promise<void>;
+  deleteAllNotifications(): Promise<void>;
   getAdminStats(): Promise<AdminStats>;
 }
