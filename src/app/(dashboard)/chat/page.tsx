@@ -3,17 +3,9 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useAuth } from '@/core/store/auth.store';
 import { ChatMessage } from '@/features/chat/data/models/chat.model';
-import {
-  getChatMessagesUseCase,
-  sendChatMessageUseCase,
-  joinConsultationUseCase,
-  leaveConsultationUseCase,
-  startChatConnectionUseCase,
-  stopChatConnectionUseCase,
-  onChatMessageUseCase,
-  markAsReadUseCase,
-} from '@/features/chat/domain/usecases/chat.usecases';
-import { getMyConsultationsUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
+import { sendChatMessageUseCase, getChatMessagesUseCase } from '@/features/chat/domain/usecases/chat.usecases';
+import { chatSignalrDatasource } from '@/features/chat/data/datasources/chat.signalr.datasource';
+import { getMyConsultationsUseCase, getAllRequestsUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
 import { Consultation } from '@/features/consultation/data/models/consultation.model';
 import {
   Send,
@@ -36,9 +28,7 @@ export default function ChatPage() {
   const [isLoadingConsultations, setIsLoadingConsultations] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const connectionStarted = useRef(false);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -51,7 +41,8 @@ export default function ChatPage() {
   useEffect(() => {
     const loadConsultations = async () => {
       try {
-        const data = await getMyConsultationsUseCase();
+        const isExpert = user?.role === 'expert' || user?.role === 'admin';
+        const data = isExpert ? await getAllRequestsUseCase() : await getMyConsultationsUseCase();
         setConsultations(data.filter((c) => c.status === 'Accepted' || c.status === 'Completed'));
       } catch {
         toast.error('Không thể tải danh sách tư vấn');
@@ -60,79 +51,47 @@ export default function ChatPage() {
       }
     };
     loadConsultations();
-  }, []);
+  }, [user?.role]);
 
   useEffect(() => {
-    if (connectionStarted.current) return;
-    connectionStarted.current = true;
+    if (!selectedConsultation) return;
 
-    const init = async () => {
+    const loadMessages = async () => {
+      setIsLoadingMessages(true);
       try {
-        await startChatConnectionUseCase();
-        setIsConnected(true);
-      } catch {
-        console.error('Failed to start SignalR connection');
-      }
-    };
-    init();
-
-    return () => {
-      stopChatConnectionUseCase();
-      connectionStarted.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!selectedConsultation || !isConnected) return;
-
-    let cancelled = false;
-    let cleanupFn: (() => void) | undefined;
-
-    const init = async () => {
-      try {
-        setIsLoadingMessages(true);
-        setMessages([]);
-
-        const history = await getChatMessagesUseCase(selectedConsultation.id, { page: 1, pageSize: 50 });
-        if (!cancelled) {
-          setMessages(history);
-        }
-
-        await joinConsultationUseCase(selectedConsultation.id);
-
-        await markAsReadUseCase(selectedConsultation.id);
-
-        cleanupFn = onChatMessageUseCase((message: ChatMessage) => {
-          if (message.consultationRequestId === selectedConsultation.id) {
-            setMessages((prev) => {
-              if (prev.some((m) => m.id === message.id)) return prev;
-              return [...prev, message];
-            });
-
-            if (message.senderId !== user?.id) {
-              markAsReadUseCase(selectedConsultation.id).catch(() => {});
-            }
-          }
-        });
-      } catch {
-        if (!cancelled) {
-          toast.error('Không thể tải tin nhắn');
-        }
+        const response = await getChatMessagesUseCase(selectedConsultation.id);
+        setMessages(response);
+      } catch (error) {
+        console.error('Failed to load chat messages:', error);
       } finally {
-        if (!cancelled) {
-          setIsLoadingMessages(false);
-        }
+        setIsLoadingMessages(false);
       }
     };
 
-    init();
+    loadMessages();
+
+    chatSignalrDatasource.start().then(() => {
+      chatSignalrDatasource.joinConsultation(selectedConsultation.id);
+    });
+
+    const unsubscribe = chatSignalrDatasource.onMessage((message) => {
+      if (message.consultationRequestId === selectedConsultation.id) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === message.id)) return prev;
+          return [...prev, message];
+        });
+      }
+    });
 
     return () => {
-      cancelled = true;
-      cleanupFn?.();
-      leaveConsultationUseCase(selectedConsultation.id).catch(() => {});
+      unsubscribe();
+      chatSignalrDatasource.leaveConsultation(selectedConsultation.id);
     };
-  }, [selectedConsultation, isConnected, user?.id]);
+  }, [selectedConsultation]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   const handleSend = async () => {
     if (!newMessage.trim() || !selectedConsultation || isSending) return;
@@ -298,17 +257,6 @@ export default function ChatPage() {
                 </p>
                 <p className="text-sm text-gray-500">{selectedConsultation.subject}</p>
               </div>
-              <div className="flex items-center gap-1">
-                <div
-                  className={cn(
-                    'w-2 h-2 rounded-full',
-                    isConnected ? 'bg-green-500' : 'bg-red-500'
-                  )}
-                />
-                <span className="text-xs text-gray-500">
-                  {isConnected ? 'Đã kết nối' : 'Đang kết nối...'}
-                </span>
-              </div>
             </div>
 
             {/* Messages */}
@@ -394,14 +342,13 @@ export default function ChatPage() {
                   rows={1}
                   className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent max-h-24"
                   style={{ minHeight: '40px' }}
-                  disabled={!isConnected}
                 />
                 <button
                   onClick={handleSend}
-                  disabled={!newMessage.trim() || isSending || !isConnected}
+                  disabled={!newMessage.trim() || isSending}
                   className={cn(
                     'p-2 rounded-xl transition-colors',
-                    newMessage.trim() && !isSending && isConnected
+                    newMessage.trim() && !isSending
                       ? 'bg-green-600 text-white hover:bg-green-700'
                       : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                   )}
@@ -413,12 +360,6 @@ export default function ChatPage() {
                   )}
                 </button>
               </div>
-              {!isConnected && (
-                <p className="text-xs text-red-500 mt-2 flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" />
-                  Đang kết nối lại...
-                </p>
-              )}
             </div>
           </>
         )}

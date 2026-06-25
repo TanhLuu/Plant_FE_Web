@@ -62,23 +62,32 @@ class ChatSignalrDatasource {
     }
   }
 
+  private isConnected(): boolean {
+    return this.connection?.state === signalR.HubConnectionState.Connected;
+  }
+
   async joinConsultation(consultationId: number): Promise<void> {
-    if (!this.connection) return;
+    if (!this.isConnected()) return;
     this.currentConsultationId = consultationId;
-    await this.connection.invoke('JoinConsultation', consultationId);
+    await this.connection!.invoke('JoinConsultation', consultationId);
   }
 
   async leaveConsultation(consultationId: number): Promise<void> {
-    if (!this.connection) return;
-    await this.connection.invoke('LeaveConsultation', consultationId);
+    if (!this.isConnected()) return;
+    await this.connection!.invoke('LeaveConsultation', consultationId);
     if (this.currentConsultationId === consultationId) {
       this.currentConsultationId = null;
     }
   }
 
   async sendMessage(consultationId: number, request: SendMessageRequest): Promise<void> {
-    if (!this.connection) throw new Error('SignalR connection not established');
-    await this.connection.invoke('SendMessage', consultationId, request);
+    if (!this.isConnected()) {
+      await this.start();
+      if (this.currentConsultationId !== null) {
+        await this.joinConsultation(this.currentConsultationId);
+      }
+    }
+    await this.connection!.invoke('SendMessage', consultationId, request);
   }
 
   onMessage(callback: MessageCallback): () => void {
