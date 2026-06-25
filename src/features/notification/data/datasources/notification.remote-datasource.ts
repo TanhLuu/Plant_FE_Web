@@ -7,10 +7,6 @@ export const notificationRemoteDataSource = {
     return apiClient.get<Notification[]>(API_ENDPOINTS.notifications.list);
   },
 
-  async getUnreadNotifications(): Promise<Notification[]> {
-    return apiClient.get<Notification[]>(API_ENDPOINTS.notifications.unread);
-  },
-
   async getUnreadCount(): Promise<number> {
     return apiClient.get<number>(API_ENDPOINTS.notifications.unreadCount);
   },
@@ -25,5 +21,9 @@ export const notificationRemoteDataSource = {
 
   async getAdminStats(): Promise<AdminStats> {
     return apiClient.get<AdminStats>(API_ENDPOINTS.admin.stats);
+  },
+
+  async getAdminPendingCount(): Promise<number> {
+    return apiClient.get<number>(API_ENDPOINTS.admin.pendingCount);
   },
 };

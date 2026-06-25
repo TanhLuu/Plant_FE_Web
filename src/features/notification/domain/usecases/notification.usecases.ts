@@ -4,10 +4,6 @@ export const getNotificationsUseCase = async () => {
   return notificationRepository.getNotifications();
 };
 
-export const getUnreadNotificationsUseCase = async () => {
-  return notificationRepository.getUnreadNotifications();
-};
-
 export const getUnreadCountUseCase = async () => {
   return notificationRepository.getUnreadCount();
 };
@@ -22,4 +18,8 @@ export const markAllAsReadUseCase = async () => {
 
 export const getAdminStatsUseCase = async () => {
   return notificationRepository.getAdminStats();
+};
+
+export const getAdminPendingCountUseCase = async () => {
+  return notificationRepository.getAdminPendingCount();
 };

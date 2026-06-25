@@ -8,9 +8,11 @@ export const API_ENDPOINTS = {
     logout: '/api/auth/logout',
   },
 
-  // ============ USER ENDPOINTS (read-only current user) ============
+  // ============ USER ENDPOINTS ============
   user: {
     me: '/api/users/me',
+    profile: '/api/users/profile',
+    changePassword: '/api/users/change-password',
   },
 
   // ============ PLANT ENDPOINTS (read-only for admin/expert) ============

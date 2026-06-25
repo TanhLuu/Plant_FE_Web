@@ -1,18 +1,27 @@
+export type NotificationType =
+  | 'WateringReminder'
+  | 'FertilizingReminder'
+  | 'ConsultationResponse'
+  | 'AIAnalysisComplete'
+  | 'ExpertAdvice'
+  | 'System';
+
 export interface Notification {
   id: number;
+  userId: number;
   title: string;
   message: string;
-  type: 'info' | 'warning' | 'success' | 'error';
-  read: boolean;
-  link?: string;
+  notificationType: NotificationType | null;
+  isRead: boolean;
   createdAt: string;
 }
 
 export interface AdminStats {
   totalUsers: number;
-  totalPlants: number;
   totalConsultations: number;
+  totalPlants: number;
   pendingConsultations: number;
   resolvedConsultations: number;
   activeExperts: number;
+  totalExperts: number;
 }

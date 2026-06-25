@@ -11,10 +11,21 @@ import {
 import { Notification } from '@/features/notification/data/models/notification.model';
 
 const TYPE_COLORS: Record<string, string> = {
-  info: 'bg-blue-100 text-blue-700',
-  warning: 'bg-yellow-100 text-yellow-700',
-  success: 'bg-green-100 text-green-700',
-  error: 'bg-red-100 text-red-700',
+  WateringReminder: 'bg-blue-100 text-blue-700',
+  FertilizingReminder: 'bg-yellow-100 text-yellow-700',
+  ConsultationResponse: 'bg-green-100 text-green-700',
+  AIAnalysisComplete: 'bg-purple-100 text-purple-700',
+  ExpertAdvice: 'bg-indigo-100 text-indigo-700',
+  System: 'bg-gray-100 text-gray-700',
+};
+
+const TYPE_LABELS: Record<string, string> = {
+  WateringReminder: 'Nhắc tưới nước',
+  FertilizingReminder: 'Nhắc bón phân',
+  ConsultationResponse: 'Phản hồi tư vấn',
+  AIAnalysisComplete: 'Phân tích AI',
+  ExpertAdvice: 'Lời khuyên chuyên gia',
+  System: 'Hệ thống',
 };
 
 export default function NotificationsPage() {
@@ -63,7 +74,7 @@ export default function NotificationsPage() {
     );
   }
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <div className="space-y-6">
@@ -95,10 +106,10 @@ export default function NotificationsPage() {
           {notifications.map((n) => (
             <div
               key={n.id}
-              className={`p-4 flex items-start gap-4 ${n.read ? '' : 'bg-green-50'}`}
+              className={`p-4 flex items-start gap-4 ${n.isRead ? '' : 'bg-green-50'}`}
             >
-              <span className={`px-2 py-1 text-xs rounded-full ${TYPE_COLORS[n.type] || 'bg-gray-100 text-gray-700'}`}>
-                {n.type}
+              <span className={`px-2 py-1 text-xs rounded-full ${TYPE_COLORS[n.notificationType || ''] || 'bg-gray-100 text-gray-700'}`}>
+                {TYPE_LABELS[n.notificationType || ''] || n.notificationType || 'N/A'}
               </span>
               <div className="flex-1">
                 <h4 className="font-semibold text-gray-800">{n.title}</h4>
@@ -107,7 +118,7 @@ export default function NotificationsPage() {
                   {new Date(n.createdAt).toLocaleString('vi-VN')}
                 </p>
               </div>
-              {!n.read && (
+              {!n.isRead && (
                 <button
                   onClick={() => handleMarkAsRead(n.id)}
                   className="flex items-center gap-1 text-sm text-green-600 hover:text-green-700"

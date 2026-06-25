@@ -24,3 +24,11 @@ export const logoutUseCase = async () => {
 export const getCurrentUserUseCase = async () => {
   return authRepository.getCurrentUser();
 };
+
+export const updateProfileUseCase = async (data: { fullName: string; avatarUrl?: string | null }) => {
+  return authRepository.updateProfile(data);
+};
+
+export const changePasswordUseCase = async (data: { currentPassword: string; newPassword: string }) => {
+  return authRepository.changePassword(data);
+};

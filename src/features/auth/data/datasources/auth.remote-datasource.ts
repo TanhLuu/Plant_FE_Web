@@ -18,4 +18,12 @@ export const authRemoteDataSource = {
   async getCurrentUser(): Promise<User> {
     return apiClient.get<User>(API_ENDPOINTS.user.me);
   },
+
+  async updateProfile(data: { fullName: string; avatarUrl?: string | null }): Promise<User> {
+    return apiClient.put<User>(API_ENDPOINTS.user.profile, data);
+  },
+
+  async changePassword(data: { currentPassword: string; newPassword: string }): Promise<void> {
+    return apiClient.post<void>(API_ENDPOINTS.user.changePassword, data);
+  },
 };

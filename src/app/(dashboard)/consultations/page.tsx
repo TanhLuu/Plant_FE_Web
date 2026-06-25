@@ -2,9 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MessageSquare, Filter } from 'lucide-react';
-import { getConsultationsUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
-import { Consultation } from '@/features/consultation/data/models/consultation.model';
+import { MessageSquare, Eye } from 'lucide-react';
+import { getMyConsultationsUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
+import { Consultation, ConsultationStatus } from '@/features/consultation/data/models/consultation.model';
+import { StatusBadge, SeverityBadge } from '@/components/shared/StatusBadge';
+import { PageHeader } from '@/components/shared/PageHeader';
+
+const STATUS_FILTERS: { value: string; label: string }[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'Pending', label: 'Đang chờ' },
+  { value: 'Accepted', label: 'Đã nhận' },
+  { value: 'Completed', label: 'Hoàn thành' },
+  { value: 'Rejected', label: 'Từ chối' },
+  { value: 'Cancelled', label: 'Đã hủy' },
+];
 
 export default function ConsultationsPage() {
   const [consultations, setConsultations] = useState<Consultation[]>([]);
@@ -14,7 +25,7 @@ export default function ConsultationsPage() {
   useEffect(() => {
     const fetchConsultations = async () => {
       try {
-        const data = await getConsultationsUseCase();
+        const data = await getMyConsultationsUseCase();
         setConsultations(data);
       } catch (error) {
         console.error('Failed to fetch consultations:', error);
@@ -26,49 +37,6 @@ export default function ConsultationsPage() {
     fetchConsultations();
   }, []);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-700';
-      case 'in_progress':
-        return 'bg-blue-100 text-blue-700';
-      case 'resolved':
-        return 'bg-green-100 text-green-700';
-      case 'closed':
-        return 'bg-gray-100 text-gray-700';
-      default:
-        return 'bg-gray-100 text-gray-700';
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return 'Đang chờ';
-      case 'in_progress':
-        return 'Đang xử lý';
-      case 'resolved':
-        return 'Đã giải quyết';
-      case 'closed':
-        return 'Đã đóng';
-      default:
-        return status;
-    }
-  };
-
-  const getPriorityText = (priority: string) => {
-    switch (priority) {
-      case 'high':
-        return 'Cao';
-      case 'medium':
-        return 'Trung bình';
-      case 'low':
-        return 'Thấp';
-      default:
-        return priority;
-    }
-  };
-
   const filteredConsultations =
     statusFilter === 'all'
       ? consultations
@@ -77,34 +45,31 @@ export default function ConsultationsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Quản lý tư vấn</h1>
-          <p className="text-gray-500">Danh sách yêu cầu tư vấn từ người dùng</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Quản lý tư vấn"
+        description="Danh sách yêu cầu tư vấn từ người dùng"
+      />
 
-      {/* Filter */}
-      <div className="flex items-center gap-2">
-        <Filter className="w-5 h-5 text-gray-400" />
-        {['all', 'pending', 'in_progress', 'resolved', 'closed'].map((status) => (
+      {/* Filter tabs */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {STATUS_FILTERS.map((filter) => (
           <button
-            key={status}
-            onClick={() => setStatusFilter(status)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
-              statusFilter === status
+            key={filter.value}
+            onClick={() => setStatusFilter(filter.value)}
+            className={`px-4 py-2 text-sm rounded-lg transition-colors ${
+              statusFilter === filter.value
                 ? 'bg-green-600 text-white'
                 : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            {status === 'all' ? 'Tất cả' : getStatusText(status)}
+            {filter.label}
           </button>
         ))}
       </div>
@@ -112,39 +77,79 @@ export default function ConsultationsPage() {
       {filteredConsultations.length === 0 ? (
         <div className="bg-white rounded-xl p-12 text-center">
           <MessageSquare className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 mb-2">Không có yêu cầu tư vấn</h3>
+          <h3 className="text-lg font-semibold text-gray-800 mb-2">
+            Không có yêu cầu tư vấn
+          </h3>
           <p className="text-gray-500">Chưa có yêu cầu tư vấn nào trong trạng thái này</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {filteredConsultations.map((consultation) => (
-            <Link
-              key={consultation.id}
-              href={`/consultations/${consultation.id}`}
-              className="block bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-semibold text-gray-800">{consultation.title}</h3>
-                    <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(consultation.status)}`}>
-                      {getStatusText(consultation.status)}
-                    </span>
-                    <span className={`text-sm font-medium ${
-                      consultation.priority === 'high' ? 'text-red-600' :
-                      consultation.priority === 'medium' ? 'text-yellow-600' : 'text-green-600'
-                    }`}>
-                      Ưu tiên: {getPriorityText(consultation.priority)}
-                    </span>
-                  </div>
-                  <p className="text-gray-600 mb-2">{consultation.description}</p>
-                  <p className="text-sm text-gray-400">
-                    Tạo lúc: {new Date(consultation.createdAt).toLocaleDateString('vi-VN')}
-                  </p>
-                </div>
-              </div>
-            </Link>
-          ))}
+        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-gray-50 border-b">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  ID
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Chủ đề
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Người dùng
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Cây trồng
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Mức độ
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Trạng thái
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Chuyên gia
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Ngày tạo
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase">
+                  Thao tác
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {filteredConsultations.map((c) => (
+                <tr key={c.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 text-sm text-gray-600">{c.id}</td>
+                  <td className="px-6 py-4 text-sm font-medium text-gray-800 max-w-[200px] truncate">
+                    {c.subject}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-600">{c.userName}</td>
+                  <td className="px-6 py-4 text-sm text-gray-600">{c.plantName}</td>
+                  <td className="px-6 py-4">
+                    <SeverityBadge severity={c.severity} />
+                  </td>
+                  <td className="px-6 py-4">
+                    <StatusBadge status={c.status} />
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-600">
+                    {c.expertName || '—'}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-500">
+                    {new Date(c.createdAt).toLocaleDateString('vi-VN')}
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <Link
+                      href={`/consultations/${c.id}`}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-sm text-green-600 hover:bg-green-50 rounded-lg"
+                    >
+                      <Eye className="w-4 h-4" />
+                      Chi tiết
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

@@ -1,9 +1,9 @@
 import { apiClient } from '@/core/network';
 import { API_ENDPOINTS } from '@/core/constants';
-import { Consultation, ExpertRequest } from '../models/consultation.model';
+import { Consultation, ExpertRequest, CompleteConsultationRequest } from '../models/consultation.model';
 
 export const consultationRemoteDataSource = {
-  async getConsultations(): Promise<Consultation[]> {
+  async getMyConsultations(): Promise<Consultation[]> {
     return apiClient.get<Consultation[]>(API_ENDPOINTS.consultations.list);
   },
 
@@ -11,15 +11,19 @@ export const consultationRemoteDataSource = {
     return apiClient.get<Consultation>(API_ENDPOINTS.consultations.byId(id));
   },
 
-  async getExpertRequests(): Promise<ExpertRequest[]> {
-    return apiClient.get<ExpertRequest[]>(API_ENDPOINTS.expert.requests);
+  async getAllRequests(): Promise<Consultation[]> {
+    return apiClient.get<Consultation[]>(API_ENDPOINTS.expert.requests);
   },
 
-  async acceptExpertRequest(id: number): Promise<ExpertRequest> {
-    return apiClient.put<ExpertRequest>(API_ENDPOINTS.expert.accept(id));
+  async acceptConsultation(id: number): Promise<void> {
+    return apiClient.put<void>(API_ENDPOINTS.expert.accept(id));
   },
 
-  async completeExpertRequest(id: number): Promise<ExpertRequest> {
-    return apiClient.put<ExpertRequest>(API_ENDPOINTS.expert.complete(id));
+  async completeConsultation(id: number, dto: CompleteConsultationRequest): Promise<void> {
+    return apiClient.put<void>(API_ENDPOINTS.expert.complete(id), dto);
+  },
+
+  async getAdminConsultations(): Promise<Consultation[]> {
+    return apiClient.get<Consultation[]>('/api/admin/consultations');
   },
 };

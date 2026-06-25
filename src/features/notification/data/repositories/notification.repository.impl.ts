@@ -7,10 +7,6 @@ export class NotificationRepositoryImpl implements NotificationRepository {
     return notificationRemoteDataSource.getNotifications();
   }
 
-  async getUnreadNotifications(): Promise<Notification[]> {
-    return notificationRemoteDataSource.getUnreadNotifications();
-  }
-
   async getUnreadCount(): Promise<number> {
     return notificationRemoteDataSource.getUnreadCount();
   }
@@ -25,6 +21,10 @@ export class NotificationRepositoryImpl implements NotificationRepository {
 
   async getAdminStats(): Promise<AdminStats> {
     return notificationRemoteDataSource.getAdminStats();
+  }
+
+  async getAdminPendingCount(): Promise<number> {
+    return notificationRemoteDataSource.getAdminPendingCount();
   }
 }
 

@@ -14,6 +14,14 @@ export class AuthRepositoryImpl implements AuthRepository {
   async getCurrentUser(): Promise<User> {
     return authRemoteDataSource.getCurrentUser();
   }
+
+  async updateProfile(data: { fullName: string; avatarUrl?: string | null }): Promise<User> {
+    return authRemoteDataSource.updateProfile(data);
+  }
+
+  async changePassword(data: { currentPassword: string; newPassword: string }): Promise<void> {
+    return authRemoteDataSource.changePassword(data);
+  }
 }
 
 export const authRepository = new AuthRepositoryImpl();
