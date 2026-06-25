@@ -109,10 +109,7 @@ class ApiClient {
     if (response.data && response.data.success === false) {
       throw new Error(response.data.message || 'Request failed');
     }
-    if (response.data?.data === undefined || response.data?.data === null) {
-      throw new Error('Empty response from server');
-    }
-    return response.data.data as T;
+    return response.data?.data as T;
   }
 
   private unwrapVoid(response: { data: ApiEnvelope<unknown> }): void {

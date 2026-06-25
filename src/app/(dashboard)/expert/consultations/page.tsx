@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Eye, CheckCircle, XCircle } from 'lucide-react';
-import { getAllRequestsUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
+import { Eye, CheckCircle, Loader2 } from 'lucide-react';
+import { getAllRequestsUseCase, acceptConsultationUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
 import { Consultation } from '@/features/consultation/data/models/consultation.model';
 import { StatusBadge, SeverityBadge } from '@/components/shared/StatusBadge';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { toast } from 'sonner';
 
 type TabFilter = 'all' | 'Pending' | 'Accepted' | 'Completed';
 
@@ -22,18 +23,18 @@ export default function ExpertConsultationsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabFilter>('all');
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const data = await getAllRequestsUseCase();
-        setConsultations(data);
-      } catch (error) {
-        console.error('Failed to fetch consultations:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const fetchData = async () => {
+    try {
+      const data = await getAllRequestsUseCase();
+      setConsultations(data);
+    } catch (error) {
+      console.error('Failed to fetch consultations:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchData();
   }, []);
 
@@ -42,17 +43,39 @@ export default function ExpertConsultationsPage() {
       ? consultations
       : consultations.filter((c) => c.status === activeTab);
 
+  const [submittingIds, setSubmittingIds] = useState<number[]>([]);
+
+  const handleAccept = async (id: number) => {
+    setSubmittingIds((prev) => [...prev, id]);
+    try {
+      await acceptConsultationUseCase(id);
+      toast.success('Đã nhận yêu cầu tư vấn thành công');
+      await fetchData();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Thao tác nhận yêu cầu thất bại');
+    } finally {
+      setSubmittingIds((prev) => prev.filter((item) => item !== id));
+    }
+  };
+
   const getActionButtons = (consultation: Consultation) => {
+    const isSubmitting = submittingIds.includes(consultation.id);
+
     switch (consultation.status) {
       case 'Pending':
         return (
-          <Link
-            href={`/expert/consultations/${consultation.id}`}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 rounded-lg font-medium"
+          <button
+            onClick={() => handleAccept(consultation.id)}
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 rounded-lg font-medium disabled:opacity-50"
           >
-            <CheckCircle className="w-4 h-4" />
+            {isSubmitting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <CheckCircle className="w-4 h-4" />
+            )}
             Nhận
-          </Link>
+          </button>
         );
       case 'Accepted':
         return (
