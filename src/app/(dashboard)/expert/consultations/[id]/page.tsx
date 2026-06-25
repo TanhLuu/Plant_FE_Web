@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle, Send } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Send, MessageSquare, Star } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,6 +15,9 @@ import {
 } from '@/features/consultation/domain/usecases/consultation.usecases';
 import { Consultation } from '@/features/consultation/data/models/consultation.model';
 import { StatusBadge, SeverityBadge } from '@/components/shared/StatusBadge';
+import { ChatMessage, SendMessageRequest } from '@/features/chat/data/models/chat.model';
+import { chatSignalrDatasource } from '@/features/chat/data/datasources/chat.signalr.datasource';
+import { getChatMessagesUseCase, sendChatMessageUseCase } from '@/features/chat/domain/usecases/chat.usecases';
 
 const completeSchema = z.object({
   expertNotes: z.string().optional(),
@@ -28,10 +31,15 @@ export default function ExpertConsultationDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = Number(params.id);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const [consultation, setConsultation] = useState<Consultation | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [isChatLoading, setIsChatLoading] = useState(false);
 
   const {
     register,
@@ -61,6 +69,56 @@ export default function ExpertConsultationDetailPage() {
 
     if (id) fetchConsultation();
   }, [id]);
+
+  useEffect(() => {
+    if (!consultation || consultation.status !== 'Accepted') return;
+
+    const loadMessages = async () => {
+      setIsChatLoading(true);
+      try {
+        const response = await getChatMessagesUseCase(id);
+        setMessages(response);
+      } catch (error) {
+        console.error('Failed to load chat messages:', error);
+      } finally {
+        setIsChatLoading(false);
+      }
+    };
+
+    loadMessages();
+
+    chatSignalrDatasource.start().then(() => {
+      chatSignalrDatasource.joinConsultation(id);
+    });
+
+    const unsubscribe = chatSignalrDatasource.onMessage((message) => {
+      setMessages((prev) => [...prev, message]);
+    });
+
+    return () => {
+      unsubscribe();
+      chatSignalrDatasource.leaveConsultation(id);
+    };
+  }, [consultation, id]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim()) return;
+
+    try {
+      const request: SendMessageRequest = {
+        content: newMessage.trim(),
+        attachmentUrl: null,
+      };
+      await sendChatMessageUseCase(id, request);
+      setNewMessage('');
+    } catch (error) {
+      toast.error('Không thể gửi tin nhắn');
+    }
+  };
 
   const handleAccept = async () => {
     setIsSubmitting(true);
@@ -120,6 +178,7 @@ export default function ExpertConsultationDetailPage() {
 
   const canAccept = consultation.status === 'Pending';
   const canComplete = consultation.status === 'Accepted';
+  const isCompleted = consultation.status === 'Completed';
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -208,6 +267,71 @@ export default function ExpertConsultationDetailPage() {
               <CheckCircle className="w-5 h-5" />
               {isSubmitting ? 'Đang xử lý...' : 'Nhận yêu cầu'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Chat Section */}
+      {canComplete && (
+        <div className="bg-white rounded-xl p-8 shadow-sm">
+          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <MessageSquare className="w-5 h-5" />
+            Trò chuyện với người dùng
+          </h2>
+          
+          <div className="border rounded-lg overflow-hidden">
+            <div className="h-80 overflow-y-auto p-4 bg-gray-50 space-y-3">
+              {isChatLoading ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600" />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex items-center justify-center h-full text-gray-400">
+                  Chưa có tin nhắn nào
+                </div>
+              ) : (
+                messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.senderId === consultation.userId ? 'justify-start' : 'justify-end'}`}
+                  >
+                    <div
+                      className={`max-w-[70%] rounded-lg px-4 py-2 ${
+                        msg.senderId === consultation.userId
+                          ? 'bg-gray-200 text-gray-800'
+                          : 'bg-green-600 text-white'
+                      }`}
+                    >
+                      <p className="text-sm">{msg.content}</p>
+                      <p className={`text-xs mt-1 ${msg.senderId === consultation.userId ? 'text-gray-500' : 'text-green-100'}`}>
+                        {new Date(msg.createdAt).toLocaleTimeString('vi-VN')}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+              <div ref={chatEndRef} />
+            </div>
+            
+            <div className="border-t p-3 bg-white">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                  placeholder="Nhập tin nhắn..."
+                  className="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                />
+                <button
+                  onClick={handleSendMessage}
+                  disabled={!newMessage.trim()}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                >
+                  <Send className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -34,6 +34,7 @@ const navigation: NavItem[] = [
   { name: 'Quản lý loài cây', href: '/species', icon: Sprout, roles: ['admin'] },
   { name: 'Quản lý triệu chứng', href: '/symptoms', icon: AlertCircle, roles: ['admin'] },
   { name: 'Tư vấn Expert', href: '/expert/consultations', icon: FileText, roles: ['expert'] },
+  { name: 'Chat tư vấn', href: '/chat', icon: MessageSquare, roles: ['admin', 'expert'] },
   { name: 'Quản lý người dùng', href: '/users', icon: Users, roles: ['admin'] },
 ];
 

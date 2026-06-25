@@ -1,8 +1,12 @@
 import { consultationRemoteDataSource } from '../datasources/consultation.remote-datasource';
 import { ConsultationRepository } from '../../domain/repositories/consultation.repository.interface';
-import { Consultation, CompleteConsultationRequest } from '../models/consultation.model';
+import { Consultation, CreateConsultationRequest, CompleteConsultationRequest } from '../models/consultation.model';
 
 export class ConsultationRepositoryImpl implements ConsultationRepository {
+  async createConsultation(dto: CreateConsultationRequest): Promise<Consultation> {
+    return consultationRemoteDataSource.createConsultation(dto);
+  }
+
   async getMyConsultations(): Promise<Consultation[]> {
     return consultationRemoteDataSource.getMyConsultations();
   }

@@ -75,6 +75,17 @@ export const API_ENDPOINTS = {
     pendingCount: '/api/admin/consultations/pending/count',
   },
 
+  // ============ CHAT ENDPOINTS ============
+  chats: {
+    messages: (consultationId: number) => `/api/chats/${consultationId}/messages`,
+    markRead: (consultationId: number) => `/api/chats/${consultationId}/read`,
+  },
+
+  // ============ CONSULTATION ACTIVE/CREATE FOR CHAT ============
+  consultationChat: {
+    activeOrCreate: (expertId: number) => `/api/consultations/active-or-create/${expertId}`,
+  },
+
   // ============ HEALTH CHECK ============
   health: '/api/health',
 } as const;

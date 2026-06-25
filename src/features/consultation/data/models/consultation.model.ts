@@ -32,3 +32,22 @@ export interface CompleteConsultationRequest {
   expertNotes?: string | null;
   recommendations?: string | null;
 }
+
+export interface CreateConsultationRequest {
+  plantId: number;
+  subject: string;
+  description: string;
+  severity?: SeverityLevel;
+}
+
+export interface ConsultationRating {
+  id: number;
+  consultationRequestId: number;
+  userId: number;
+  userName: string | null;
+  userAvatarUrl: string | null;
+  expertId: number;
+  ratingScore: number;
+  comment: string | null;
+  createdAt: string;
+}

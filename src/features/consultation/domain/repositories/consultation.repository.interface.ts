@@ -1,6 +1,7 @@
-import { Consultation, CompleteConsultationRequest } from '../../data/models/consultation.model';
+import { Consultation, CreateConsultationRequest, CompleteConsultationRequest } from '../../data/models/consultation.model';
 
 export interface ConsultationRepository {
+  createConsultation(dto: CreateConsultationRequest): Promise<Consultation>;
   getMyConsultations(): Promise<Consultation[]>;
   getConsultationById(id: number): Promise<Consultation>;
   getAllRequests(): Promise<Consultation[]>;

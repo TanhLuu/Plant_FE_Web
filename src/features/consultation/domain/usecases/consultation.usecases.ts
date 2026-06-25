@@ -1,5 +1,9 @@
 import { consultationRepository } from '../../data/repositories/consultation.repository.impl';
-import { CompleteConsultationRequest } from '../../data/models/consultation.model';
+import { CreateConsultationRequest, CompleteConsultationRequest } from '../../data/models/consultation.model';
+
+export const createConsultationUseCase = async (dto: CreateConsultationRequest) => {
+  return consultationRepository.createConsultation(dto);
+};
 
 export const getMyConsultationsUseCase = async () => {
   return consultationRepository.getMyConsultations();

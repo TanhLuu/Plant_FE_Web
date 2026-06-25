@@ -7,6 +7,10 @@ const nextConfig = {
         source: '/api/:path*',
         destination: 'http://localhost:52020/api/:path*',
       },
+      {
+        source: '/hubs/:path*',
+        destination: 'http://localhost:52020/hubs/:path*',
+      },
     ];
   },
 };

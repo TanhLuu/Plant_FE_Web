@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MessageSquare, Eye } from 'lucide-react';
+import { MessageSquare, Eye, Plus } from 'lucide-react';
 import { getMyConsultationsUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
 import { Consultation, ConsultationStatus } from '@/features/consultation/data/models/consultation.model';
 import { StatusBadge, SeverityBadge } from '@/components/shared/StatusBadge';
@@ -55,6 +55,15 @@ export default function ConsultationsPage() {
       <PageHeader
         title="Quản lý tư vấn"
         description="Danh sách yêu cầu tư vấn từ người dùng"
+        action={
+          <Link
+            href="/consultations/new"
+            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold"
+          >
+            <Plus className="w-4 h-4" />
+            Tạo yêu cầu tư vấn
+          </Link>
+        }
       />
 
       {/* Filter tabs */}

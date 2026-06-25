@@ -1,8 +1,12 @@
 import { apiClient } from '@/core/network';
 import { API_ENDPOINTS } from '@/core/constants';
-import { Consultation, ExpertRequest, CompleteConsultationRequest } from '../models/consultation.model';
+import { Consultation, CreateConsultationRequest, CompleteConsultationRequest } from '../models/consultation.model';
 
 export const consultationRemoteDataSource = {
+  async createConsultation(dto: CreateConsultationRequest): Promise<Consultation> {
+    return apiClient.post<Consultation>(API_ENDPOINTS.consultations.list, dto);
+  },
+
   async getMyConsultations(): Promise<Consultation[]> {
     return apiClient.get<Consultation[]>(API_ENDPOINTS.consultations.list);
   },

@@ -1,51 +1,59 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle, XCircle, Send } from 'lucide-react';
+import { ArrowLeft, CheckCircle, XCircle, Send, MessageSquare, Star } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import {
   getConsultationByIdUseCase,
-  acceptConsultationUseCase,
-  completeConsultationUseCase,
 } from '@/features/consultation/domain/usecases/consultation.usecases';
 import { Consultation } from '@/features/consultation/data/models/consultation.model';
 import { useAuth } from '@/core/store/auth.store';
 import { StatusBadge, SeverityBadge } from '@/components/shared/StatusBadge';
+import { ChatMessage, SendMessageRequest } from '@/features/chat/data/models/chat.model';
+import { chatSignalrDatasource } from '@/features/chat/data/datasources/chat.signalr.datasource';
+import { getChatMessagesUseCase, sendChatMessageUseCase } from '@/features/chat/domain/usecases/chat.usecases';
+import { rateExpertUseCase } from '@/features/expert/domain/usecases/expert.usecases';
 
-const completeSchema = z.object({
-  expertNotes: z.string().optional(),
-  recommendations: z.string().optional(),
-  actionStatus: z.enum(['Completed', 'Rejected', 'Cancelled']),
+const rateSchema = z.object({
+  ratingScore: z.number().min(1).max(5),
+  comment: z.string().max(500).optional(),
 });
 
-type CompleteForm = z.infer<typeof completeSchema>;
+type RateForm = z.infer<typeof rateSchema>;
 
 export default function ConsultationDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
   const id = Number(params.id);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const [consultation, setConsultation] = useState<Consultation | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [isChatLoading, setIsChatLoading] = useState(false);
+
+  const [hoveredStar, setHoveredStar] = useState(0);
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [isRating, setIsRating] = useState(false);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm<CompleteForm>({
-    resolver: zodResolver(completeSchema),
+  } = useForm<RateForm>({
+    resolver: zodResolver(rateSchema),
     defaultValues: {
-      expertNotes: '',
-      recommendations: '',
-      actionStatus: 'Completed',
+      ratingScore: 0,
+      comment: '',
     },
   });
 
@@ -65,42 +73,67 @@ export default function ConsultationDetailPage() {
     if (id) fetchConsultation();
   }, [id]);
 
-  const handleAccept = async () => {
-    setIsSubmitting(true);
+  useEffect(() => {
+    if (!consultation || consultation.status !== 'Accepted') return;
+
+    const loadMessages = async () => {
+      setIsChatLoading(true);
+      try {
+        const response = await getChatMessagesUseCase(id);
+        setMessages(response);
+      } catch (error) {
+        console.error('Failed to load chat messages:', error);
+      } finally {
+        setIsChatLoading(false);
+      }
+    };
+
+    loadMessages();
+
+    chatSignalrDatasource.start().then(() => {
+      chatSignalrDatasource.joinConsultation(id);
+    });
+
+    const unsubscribe = chatSignalrDatasource.onMessage((message) => {
+      setMessages((prev) => [...prev, message]);
+    });
+
+    return () => {
+      unsubscribe();
+      chatSignalrDatasource.leaveConsultation(id);
+    };
+  }, [consultation, id]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim()) return;
+
     try {
-      await acceptConsultationUseCase(id);
-      toast.success('Đã nhận yêu cầu tư vấn');
-      const data = await getConsultationByIdUseCase(id);
-      setConsultation(data);
+      const request: SendMessageRequest = {
+        content: newMessage.trim(),
+        attachmentUrl: null,
+      };
+      await sendChatMessageUseCase(id, request);
+      setNewMessage('');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Thao tác thất bại');
-    } finally {
-      setIsSubmitting(false);
+      toast.error('Không thể gửi tin nhắn');
     }
   };
 
-  const onSubmitComplete = async (data: CompleteForm) => {
-    setIsSubmitting(true);
+  const onSubmitRating = async (data: RateForm) => {
+    setIsRating(true);
     try {
-      await completeConsultationUseCase(id, {
-        status: data.actionStatus,
-        expertNotes: data.expertNotes || null,
-        recommendations: data.recommendations || null,
-      });
-      toast.success(
-        data.actionStatus === 'Completed'
-          ? 'Đã hoàn thành tư vấn'
-          : data.actionStatus === 'Rejected'
-          ? 'Đã từ chối tư vấn'
-          : 'Đã hủy tư vấn'
-      );
-      const updated = await getConsultationByIdUseCase(id);
-      setConsultation(updated);
+      await rateExpertUseCase(id, data.ratingScore, data.comment || null);
+      toast.success('Đánh giá chuyên gia thành công');
       reset();
+      setSelectedRating(0);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Thao tác thất bại');
+      toast.error(error instanceof Error ? error.message : 'Đánh giá thất bại');
     } finally {
-      setIsSubmitting(false);
+      setIsRating(false);
     }
   };
 
@@ -123,8 +156,10 @@ export default function ConsultationDetailPage() {
     );
   }
 
-  const canAccept = user?.role === 'expert' && consultation.status === 'Pending';
-  const canComplete = user?.role === 'expert' && consultation.status === 'Accepted';
+  const isExpert = user?.role === 'expert';
+  const canAccept = isExpert && consultation.status === 'Pending';
+  const canComplete = isExpert && consultation.status === 'Accepted';
+  const canRate = consultation.status === 'Completed' && consultation.userId === user?.id;
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -175,7 +210,6 @@ export default function ConsultationDetailPage() {
           </p>
         </div>
 
-        {/* Expert Notes (if exists) */}
         {consultation.expertNotes && (
           <div>
             <h2 className="text-sm font-semibold text-gray-700 mb-2">Ghi chú chuyên gia</h2>
@@ -185,7 +219,6 @@ export default function ConsultationDetailPage() {
           </div>
         )}
 
-        {/* Recommendations (if exists) */}
         {consultation.recommendations && (
           <div>
             <h2 className="text-sm font-semibold text-gray-700 mb-2">Khuyến nghị</h2>
@@ -195,107 +228,168 @@ export default function ConsultationDetailPage() {
           </div>
         )}
 
-        {/* Resolved At */}
         {consultation.resolvedAt && (
           <div className="text-sm text-gray-500">
             Giải quyết lúc: {new Date(consultation.resolvedAt).toLocaleString('vi-VN')}
           </div>
         )}
+      </div>
 
-        {/* Accept Button for Expert */}
-        {canAccept && (
-          <div className="flex gap-3 pt-4 border-t">
-            <button
-              onClick={handleAccept}
-              disabled={isSubmitting}
-              className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 font-semibold"
-            >
-              <CheckCircle className="w-5 h-5" />
-              {isSubmitting ? 'Đang xử lý...' : 'Nhận yêu cầu tư vấn'}
-            </button>
-          </div>
-        )}
+      {/* Chat Section - Only when Accepted */}
+      {canComplete && (
+        <div className="bg-white rounded-xl p-8 shadow-sm">
+          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <MessageSquare className="w-5 h-5" />
+            Trò chuyện với người dùng
+          </h2>
 
-        {/* Complete/Reject Form for Expert */}
-        {canComplete && (
-          <div className="pt-4 border-t">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">Phản hồi chuyên gia</h2>
-            <form onSubmit={handleSubmit(onSubmitComplete)} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Trạng thái xử lý <span className="text-red-500">*</span>
-                </label>
-                <select
-                  {...register('actionStatus')}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                >
-                  <option value="Completed">Hoàn thành</option>
-                  <option value="Rejected">Từ chối</option>
-                  <option value="Cancelled">Hủy</option>
-                </select>
-                {errors.actionStatus && (
-                  <p className="text-red-500 text-sm mt-1">{errors.actionStatus.message}</p>
-                )}
-              </div>
+          <div className="border rounded-lg overflow-hidden">
+            <div className="h-80 overflow-y-auto p-4 bg-gray-50 space-y-3">
+              {isChatLoading ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600" />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex items-center justify-center h-full text-gray-400">
+                  Chưa có tin nhắn nào
+                </div>
+              ) : (
+                messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.senderId === user?.id ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[70%] rounded-lg px-4 py-2 ${
+                        msg.senderId === user?.id
+                          ? 'bg-green-600 text-white'
+                          : 'bg-gray-200 text-gray-800'
+                      }`}
+                    >
+                      <p className="text-sm">{msg.content}</p>
+                      <p className={`text-xs mt-1 ${msg.senderId === user?.id ? 'text-green-100' : 'text-gray-500'}`}>
+                        {new Date(msg.createdAt).toLocaleTimeString('vi-VN')}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+              <div ref={chatEndRef} />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Ghi chú chuyên gia
-                </label>
-                <textarea
-                  {...register('expertNotes')}
-                  rows={4}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                  placeholder="Nhập ghi chú về vấn đề của cây..."
+            <div className="border-t p-3 bg-white">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                  placeholder="Nhập tin nhắn..."
+                  className="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Khuyến nghị chăm sóc
-                </label>
-                <textarea
-                  {...register('recommendations')}
-                  rows={4}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                  placeholder="Nhập khuyến nghị chăm sóc cho người dùng..."
-                />
-              </div>
-
-              <div className="flex gap-3 pt-2">
                 <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-semibold"
+                  onClick={handleSendMessage}
+                  disabled={!newMessage.trim()}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
                 >
                   <Send className="w-5 h-5" />
-                  {isSubmitting ? 'Đang gửi...' : 'Gửi phản hồi'}
                 </button>
               </div>
-            </form>
-          </div>
-        )}
-
-        {/* Read-only status for completed/rejected/cancelled */}
-        {!canAccept && !canComplete && consultation.status !== 'Pending' && (
-          <div className="pt-4 border-t">
-            <div className="flex items-center gap-2 text-gray-500">
-              {consultation.status === 'Completed' && <CheckCircle className="w-5 h-5 text-green-500" />}
-              {consultation.status === 'Rejected' && <XCircle className="w-5 h-5 text-red-500" />}
-              {consultation.status === 'Cancelled' && <XCircle className="w-5 h-5 text-gray-400" />}
-              <span>
-                {consultation.status === 'Completed'
-                  ? 'Tư vấn đã hoàn thành'
-                  : consultation.status === 'Rejected'
-                  ? 'Tư vấn đã bị từ chối'
-                  : consultation.status === 'Accepted'
-                  ? 'Đang chờ xử lý'
-                  : 'Tư vấn đã bị hủy'}
-              </span>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Rating Section - Only when Completed and user is the consultation creator */}
+      {canRate && (
+        <div className="bg-white rounded-xl p-8 shadow-sm">
+          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <Star className="w-5 h-5 text-yellow-500" />
+            Đánh giá chuyên gia
+          </h2>
+
+          <form onSubmit={handleSubmit(onSubmitRating)} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Đánh giá sao <span className="text-red-500">*</span>
+              </label>
+              <div className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onMouseEnter={() => setHoveredStar(star)}
+                    onMouseLeave={() => setHoveredStar(0)}
+                    onClick={() => {
+                      setSelectedRating(star);
+                      reset({ ratingScore: star, comment: undefined });
+                    }}
+                    className="p-1"
+                  >
+                    <Star
+                      className={`w-8 h-8 ${
+                        star <= (hoveredStar || selectedRating)
+                          ? 'fill-yellow-400 text-yellow-400'
+                          : 'fill-gray-200 text-gray-300'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <input type="hidden" {...register('ratingScore')} value={selectedRating} />
+              {errors.ratingScore && (
+                <p className="text-red-500 text-sm mt-1">{errors.ratingScore.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Nhận xét (tùy chọn)
+              </label>
+              <textarea
+                {...register('comment')}
+                rows={3}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                placeholder="Chia sẻ trải nghiệm của bạn về chuyên gia..."
+              />
+              {errors.comment && (
+                <p className="text-red-500 text-sm mt-1">{errors.comment.message}</p>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={isRating || selectedRating === 0}
+                className="flex items-center gap-2 px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 font-semibold"
+              >
+                <Star className="w-4 h-4" />
+                {isRating ? 'Đang gửi...' : 'Gửi đánh giá'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Read-only status for completed/rejected/cancelled */}
+      {!canAccept && !canComplete && !canRate && consultation.status !== 'Pending' && (
+        <div className="bg-white rounded-xl p-8 shadow-sm">
+          <div className="flex items-center gap-2 text-gray-500">
+            {consultation.status === 'Completed' && <CheckCircle className="w-5 h-5 text-green-500" />}
+            {consultation.status === 'Rejected' && <XCircle className="w-5 h-5 text-red-500" />}
+            {consultation.status === 'Cancelled' && <XCircle className="w-5 h-5 text-gray-400" />}
+            <span>
+              {consultation.status === 'Completed'
+                ? 'Tư vấn đã hoàn thành'
+                : consultation.status === 'Rejected'
+                ? 'Tư vấn đã bị từ chối'
+                : consultation.status === 'Accepted'
+                ? 'Đang chờ xử lý'
+                : 'Tư vấn đã bị hủy'}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
