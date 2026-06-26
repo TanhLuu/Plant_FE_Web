@@ -185,7 +185,7 @@ export default function DashboardPage() {
       {isAdmin && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Link
-            href="/chat"
+            href="/expert/consultations"
             className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow group"
           >
             <div className="flex items-center justify-between">
