@@ -13,6 +13,10 @@ export const getExpertRatingsUseCase = async (userId: number) => {
   return expertRepository.getExpertRatings(userId);
 };
 
+export const getAllRatingsUseCase = async () => {
+  return expertRepository.getAllRatings();
+};
+
 export const updateExpertProfileUseCase = async (dto: UpdateExpertProfileRequest) => {
   return expertRepository.updateProfile(dto);
 };

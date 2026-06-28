@@ -15,12 +15,28 @@ export class AuthRepositoryImpl implements AuthRepository {
     return authRemoteDataSource.getCurrentUser();
   }
 
+  async getAllUsers(): Promise<User[]> {
+    return authRemoteDataSource.getAllUsers();
+  }
+
+  async deactivateUser(id: number): Promise<User> {
+    return authRemoteDataSource.deactivateUser(id);
+  }
+
+  async activateUser(id: number): Promise<User> {
+    return authRemoteDataSource.activateUser(id);
+  }
+
   async updateProfile(data: { fullName: string; avatarUrl?: string | null }): Promise<User> {
     return authRemoteDataSource.updateProfile(data);
   }
 
   async changePassword(data: { currentPassword: string; newPassword: string }): Promise<void> {
     return authRemoteDataSource.changePassword(data);
+  }
+
+  async createExpert(data: { fullName: string; email: string }): Promise<{ userId: number; email: string; message: string }> {
+    return authRemoteDataSource.createExpert(data);
   }
 }
 

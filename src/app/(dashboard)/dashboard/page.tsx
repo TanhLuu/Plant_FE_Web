@@ -11,11 +11,12 @@ import {
   FileText,
   Clock,
   ArrowRight,
+  Star,
 } from 'lucide-react';
-import { getAdminStatsUseCase, getAdminPendingCountUseCase } from '@/features/notification/domain/usecases/notification.usecases';
+import { getAdminStatsUseCase, getAdminPendingCountUseCase } from '@/features/dashboard/domain/usecases/dashboard.usecases';
 import { getAllRequestsUseCase } from '@/features/consultation/domain/usecases/consultation.usecases';
 import { useAuth } from '@/core/store/auth.store';
-import { AdminStats } from '@/features/notification/data/models/notification.model';
+import { AdminStats } from '@/features/dashboard/data/models/dashboard.model';
 import { Consultation } from '@/features/consultation/data/models/consultation.model';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 
@@ -180,6 +181,46 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
+
+      {/* Expert: Quick Links */}
+      {isExpert && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Link
+            href="/expert/consultations"
+            className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow group"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-indigo-50 rounded-lg">
+                  <MessageSquare className="w-6 h-6 text-indigo-500" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800">Tư vấn</h3>
+                  <p className="text-sm text-gray-500">Xem yêu cầu tư vấn</p>
+                </div>
+              </div>
+              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-green-600 transition-colors" />
+            </div>
+          </Link>
+          <Link
+            href="/expert/ratings"
+            className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow group"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-yellow-50 rounded-lg">
+                  <Star className="w-6 h-6 text-yellow-500" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800">Đánh giá</h3>
+                  <p className="text-sm text-gray-500">Xem đánh giá của khách hàng</p>
+                </div>
+              </div>
+              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-green-600 transition-colors" />
+            </div>
+          </Link>
+        </div>
+      )}
 
       {/* Admin: Quick Links */}
       {isAdmin && (

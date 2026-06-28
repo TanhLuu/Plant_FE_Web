@@ -17,6 +17,10 @@ export const getAllRequestsUseCase = async () => {
   return consultationRepository.getAllRequests();
 };
 
+export const getMyExpertRequestsUseCase = async () => {
+  return consultationRepository.getMyExpertRequests();
+};
+
 export const acceptConsultationUseCase = async (id: number) => {
   return consultationRepository.acceptConsultation(id);
 };

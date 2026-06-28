@@ -13,6 +13,10 @@ export const API_ENDPOINTS = {
     me: '/api/users/me',
     profile: '/api/users/profile',
     changePassword: '/api/users/change-password',
+    all: '/api/users/all',
+    deactivate: (id: number) => `/api/users/${id}/deactivate`,
+    activate: (id: number) => `/api/users/${id}/activate`,
+    createExpert: '/api/users/create-expert',
   },
 
   // ============ PLANT ENDPOINTS (read-only for admin/expert) ============

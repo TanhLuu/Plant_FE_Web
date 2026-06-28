@@ -15,6 +15,10 @@ class ExpertRepository implements IExpertRepository {
     return expertRemoteDataSource.getExpertRatings(userId);
   }
 
+  async getAllRatings(): Promise<ExpertRating[]> {
+    return expertRemoteDataSource.getAllRatings();
+  }
+
   async updateProfile(dto: UpdateExpertProfileRequest): Promise<ExpertProfile> {
     return expertRemoteDataSource.updateProfile(dto);
   }

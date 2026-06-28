@@ -16,6 +16,7 @@ export interface ExpertRating {
   userName: string | null;
   userAvatarUrl: string | null;
   expertId: number;
+  expertName: string | null;
   ratingScore: number;
   comment: string | null;
   createdAt: string;

@@ -14,6 +14,10 @@ export const expertRemoteDataSource = {
     return apiClient.get<ExpertRating[]>(`/api/experts/${userId}/ratings`);
   },
 
+  async getAllRatings(): Promise<ExpertRating[]> {
+    return apiClient.get<ExpertRating[]>('/api/experts/all-ratings');
+  },
+
   async updateProfile(dto: UpdateExpertProfileRequest): Promise<ExpertProfile> {
     return apiClient.put<ExpertProfile>('/api/experts/profile', dto);
   },

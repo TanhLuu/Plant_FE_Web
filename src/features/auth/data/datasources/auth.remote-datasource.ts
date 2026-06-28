@@ -19,11 +19,27 @@ export const authRemoteDataSource = {
     return apiClient.get<User>(API_ENDPOINTS.user.me);
   },
 
+  async getAllUsers(): Promise<User[]> {
+    return apiClient.get<User[]>(API_ENDPOINTS.user.all);
+  },
+
+  async deactivateUser(id: number): Promise<User> {
+    return apiClient.put<User>(API_ENDPOINTS.user.deactivate(id));
+  },
+
+  async activateUser(id: number): Promise<User> {
+    return apiClient.put<User>(API_ENDPOINTS.user.activate(id));
+  },
+
   async updateProfile(data: { fullName: string; avatarUrl?: string | null }): Promise<User> {
     return apiClient.put<User>(API_ENDPOINTS.user.profile, data);
   },
 
   async changePassword(data: { currentPassword: string; newPassword: string }): Promise<void> {
     return apiClient.post<void>(API_ENDPOINTS.user.changePassword, data);
+  },
+
+  async createExpert(data: { fullName: string; email: string }): Promise<{ userId: number; email: string; message: string }> {
+    return apiClient.post(API_ENDPOINTS.user.createExpert, data);
   },
 };

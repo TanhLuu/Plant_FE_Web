@@ -5,7 +5,6 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   LayoutDashboard,
-  Bell,
   Settings,
   LogOut,
   Leaf,
@@ -13,10 +12,10 @@ import {
   AlertCircle,
   Users,
   FileText,
+  Star,
 } from 'lucide-react';
 import { useAuth } from '@/core/store/auth.store';
 import { logoutUseCase } from '@/features/auth/domain/usecases/auth.usecases';
-import { NotificationBell } from '@/components/layout/NotificationBell';
 import { toast } from 'sonner';
 import { UserRole } from '@/core/constants';
 
@@ -32,8 +31,9 @@ const navigation: NavItem[] = [
 
   { name: 'Quản lý loài cây', href: '/species', icon: Sprout, roles: ['admin'] },
   { name: 'Quản lý triệu chứng', href: '/symptoms', icon: AlertCircle, roles: ['admin'] },
+  { name: 'Quản lý người dùng', href: '/admin/users', icon: Users, roles: ['admin'] },
   { name: 'Tư vấn', href: '/expert/consultations', icon: FileText, roles: ['admin', 'expert'] },
-  { name: 'Quản lý người dùng', href: '/users', icon: Users, roles: ['admin'] },
+  { name: 'Đánh giá', href: '/admin/ratings', icon: Star, roles: ['admin'] },
 ];
 
 export default function DashboardLayout({
@@ -157,7 +157,6 @@ export default function DashboardLayout({
             </h2>
           </div>
           <div className="flex items-center gap-2">
-            <NotificationBell />
           </div>
         </header>
 

@@ -19,6 +19,10 @@ export class ConsultationRepositoryImpl implements ConsultationRepository {
     return consultationRemoteDataSource.getAllRequests();
   }
 
+  async getMyExpertRequests(): Promise<Consultation[]> {
+    return consultationRemoteDataSource.getMyExpertRequests();
+  }
+
   async acceptConsultation(id: number): Promise<void> {
     return consultationRemoteDataSource.acceptConsultation(id);
   }

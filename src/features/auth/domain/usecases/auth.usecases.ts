@@ -25,10 +25,26 @@ export const getCurrentUserUseCase = async () => {
   return authRepository.getCurrentUser();
 };
 
+export const getAllUsersUseCase = async () => {
+  return authRepository.getAllUsers();
+};
+
+export const deactivateUserUseCase = async (id: number) => {
+  return authRepository.deactivateUser(id);
+};
+
+export const activateUserUseCase = async (id: number) => {
+  return authRepository.activateUser(id);
+};
+
 export const updateProfileUseCase = async (data: { fullName: string; avatarUrl?: string | null }) => {
   return authRepository.updateProfile(data);
 };
 
 export const changePasswordUseCase = async (data: { currentPassword: string; newPassword: string }) => {
   return authRepository.changePassword(data);
+};
+
+export const createExpertUseCase = async (data: { fullName: string; email: string }) => {
+  return authRepository.createExpert(data);
 };

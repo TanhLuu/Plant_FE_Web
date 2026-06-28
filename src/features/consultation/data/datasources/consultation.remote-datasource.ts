@@ -15,8 +15,14 @@ export const consultationRemoteDataSource = {
     return apiClient.get<Consultation>(API_ENDPOINTS.consultations.byId(id));
   },
 
+  // Admin: lấy tất cả đơn tư vấn
   async getAllRequests(): Promise<Consultation[]> {
-    return apiClient.get<Consultation[]>(API_ENDPOINTS.expert.requests);
+    return apiClient.get<Consultation[]>('/api/expert/requests');
+  },
+
+  // Expert: lấy đơn của mình và đơn Pending
+  async getMyExpertRequests(): Promise<Consultation[]> {
+    return apiClient.get<Consultation[]>('/api/expert/my-requests');
   },
 
   async acceptConsultation(id: number): Promise<void> {
@@ -28,6 +34,6 @@ export const consultationRemoteDataSource = {
   },
 
   async getAdminConsultations(): Promise<Consultation[]> {
-    return apiClient.get<Consultation[]>('/api/admin/consultations');
+    return apiClient.get<Consultation[]>('/api/expert/requests');
   },
 };

@@ -473,6 +473,11 @@ export default function ExpertConsultationDetailPage() {
   const isFinished  = ['Completed', 'Rejected', 'Cancelled'].includes(consultation.status);
   const statusCfg   = STATUS_CFG[consultation.status] ?? STATUS_CFG.Pending;
 
+  // Expert: có thể nhận đơn Pending của mình
+  const isExpert    = user?.role === 'Expert';
+  // Admin: không được nhận, chỉ xem
+  const canAcceptPending = isPending && isExpert && consultation.expertId === user?.id;
+
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
@@ -568,8 +573,8 @@ export default function ExpertConsultationDetailPage() {
         </div>
       )}
 
-      {/* ── PENDING: Accept panel ── */}
-      {isPending && (
+      {/* ── PENDING: Accept panel (chỉ expert được gán mới thấy) ── */}
+      {canAcceptPending && (
         <div className="bg-white rounded-2xl border border-amber-100 shadow-sm overflow-hidden">
           <div className="px-6 py-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border-b border-amber-100 flex items-center gap-2">
             <Clock className="w-4 h-4 text-amber-500" />

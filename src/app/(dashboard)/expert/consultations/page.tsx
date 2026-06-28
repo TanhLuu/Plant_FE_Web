@@ -25,6 +25,7 @@ import {
 import {
   getAllRequestsUseCase,
   acceptConsultationUseCase,
+  getMyExpertRequestsUseCase,
 } from '@/features/consultation/domain/usecases/consultation.usecases';
 import { Consultation } from '@/features/consultation/data/models/consultation.model';
 import { toast } from 'sonner';
@@ -104,38 +105,43 @@ function ActionButton({
   consultation,
   isAccepting,
   onAccept,
+  isAdmin,
 }: {
   consultation: Consultation;
   isAccepting: boolean;
   onAccept: (id: number) => void;
+  isAdmin: boolean;
 }) {
-  if (consultation.status === 'Pending') {
-    return (
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          onAccept(consultation.id);
-        }}
-        disabled={isAccepting}
-        className="group inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white text-sm font-semibold shadow-sm hover:from-green-600 hover:to-emerald-700 active:scale-95 transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
-      >
-        {isAccepting ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Đang nhận...</span>
-          </>
-        ) : (
-          <>
-            <CheckCircle2 className="w-4 h-4 group-hover:scale-110 transition-transform" />
-            <span>Nhận tư vấn</span>
-          </>
-        )}
-      </button>
-    );
-  }
+  // Expert: thấy đơn của mình (bất kể status)
+  if (!isAdmin) {
+    // Đơn Pending: có thể xác nhận hoặc từ chối
+    if (consultation.status === 'Pending') {
+      return (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            onAccept(consultation.id);
+          }}
+          disabled={isAccepting}
+          className="group inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white text-sm font-semibold shadow-sm hover:from-green-600 hover:to-emerald-700 active:scale-95 transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {isAccepting ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Đang xử lý...</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-4 h-4 group-hover:scale-110 transition-transform" />
+              <span>Xác nhận</span>
+            </>
+          )}
+        </button>
+      );
+    }
 
-  if (consultation.status === 'Accepted') {
+    // Đơn đã xác nhận: xử lý tiếp
     return (
       <Link
         href={`/expert/consultations/${consultation.id}`}
@@ -148,6 +154,7 @@ function ActionButton({
     );
   }
 
+  // Admin: chỉ được xem
   return (
     <Link
       href={`/expert/consultations/${consultation.id}`}
@@ -166,10 +173,12 @@ function ConsultationCard({
   consultation,
   isAccepting,
   onAccept,
+  isAdmin,
 }: {
   consultation: Consultation;
   isAccepting: boolean;
   onAccept: (id: number) => void;
+  isAdmin: boolean;
 }) {
   return (
     <div className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:border-green-100 transition-all duration-300 overflow-hidden flex flex-col">
@@ -232,6 +241,7 @@ function ConsultationCard({
             consultation={consultation}
             isAccepting={isAccepting}
             onAccept={onAccept}
+            isAdmin={isAdmin}
           />
         </div>
       </div>
@@ -245,10 +255,12 @@ function ConsultationRow({
   consultation,
   isAccepting,
   onAccept,
+  isAdmin,
 }: {
   consultation: Consultation;
   isAccepting: boolean;
   onAccept: (id: number) => void;
+  isAdmin: boolean;
 }) {
   return (
     <tr className="group hover:bg-green-50/40 transition-colors border-b border-gray-50 last:border-0">
@@ -298,6 +310,7 @@ function ConsultationRow({
           consultation={consultation}
           isAccepting={isAccepting}
           onAccept={onAccept}
+          isAdmin={isAdmin}
         />
       </td>
     </tr>
@@ -378,11 +391,18 @@ export default function ExpertConsultationsPage() {
   const [search, setSearch] = useState('');
   const [acceptingIds, setAcceptingIds] = useState<Set<number>>(new Set());
 
+  const isAdmin = user?.role === 'admin';
+
   const fetchData = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
     else setIsRefreshing(true);
     try {
-      const data = await getAllRequestsUseCase();
+      let data: Consultation[];
+      if (isAdmin) {
+        data = await getAllRequestsUseCase();
+      } else {
+        data = await getMyExpertRequestsUseCase();
+      }
       setConsultations(data);
     } catch {
       toast.error('Không thể tải danh sách tư vấn');
@@ -390,7 +410,7 @@ export default function ExpertConsultationsPage() {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     fetchData();
@@ -452,12 +472,16 @@ export default function ExpertConsultationsPage() {
               <MessageCircle className="w-4 h-4 text-green-600" />
             </div>
             <span className="text-xs font-semibold text-green-600 uppercase tracking-wide">
-              Chuyên gia
+              {isAdmin ? 'Quản trị' : 'Chuyên gia'}
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Hàng chờ tư vấn</h1>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {isAdmin ? 'Danh sách tư vấn' : 'Hàng chờ tư vấn'}
+          </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Chào {user?.fullName ?? 'chuyên gia'} — quản lý và xử lý các yêu cầu tư vấn cây trồng
+            {isAdmin
+              ? 'Xem tất cả yêu cầu tư vấn'
+              : `Chào ${user?.fullName ?? 'chuyên gia'} — quản lý và xử lý các yêu cầu tư vấn`}
           </p>
         </div>
         <button
@@ -549,6 +573,7 @@ export default function ExpertConsultationsPage() {
               consultation={c}
               isAccepting={acceptingIds.has(c.id)}
               onAccept={handleAccept}
+              isAdmin={isAdmin}
             />
           ))}
         </div>
@@ -578,6 +603,7 @@ export default function ExpertConsultationsPage() {
                     consultation={c}
                     isAccepting={acceptingIds.has(c.id)}
                     onAccept={handleAccept}
+                    isAdmin={isAdmin}
                   />
                 ))}
               </tbody>
