@@ -255,21 +255,10 @@ export default function LoginPage() {
               )}
             </div>
 
-            {/* Remember + forgot */}
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2 cursor-pointer text-gray-600">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
-                />
-                Ghi nhớ đăng nhập
-              </label>
+            {/* Forgot password */}
+            <div className="flex justify-end text-sm">
               <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  toast.info('Vui lòng liên hệ quản trị viên để đặt lại mật khẩu');
-                }}
+                href="/auth/forgot-password"
                 className="text-green-600 hover:text-green-700 font-medium"
               >
                 Quên mật khẩu?

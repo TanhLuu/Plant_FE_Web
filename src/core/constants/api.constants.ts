@@ -6,6 +6,9 @@ export const API_ENDPOINTS = {
     login: '/api/auth/login',
     refresh: '/api/auth/refresh',
     logout: '/api/auth/logout',
+    forgotPassword: '/api/auth/forgot-password',
+    resetPassword: '/api/auth/reset-password',
+    resendCode: '/api/auth/resend-verification-code',
   },
 
   // ============ USER ENDPOINTS ============

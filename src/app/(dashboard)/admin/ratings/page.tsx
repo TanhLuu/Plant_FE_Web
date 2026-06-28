@@ -48,10 +48,10 @@ export default function AdminRatingsPage() {
   }, [ratings, expertSearch, ratingFilter]);
 
   const expertStats = useMemo(() => {
-    const stats: Record<number, { name: string; total: number; avg: number }> = {};
+    const stats: Record<number, { name: string; total: number; sum: number; avg: number }> = {};
     ratings.forEach(r => {
       if (!stats[r.expertId]) {
-        stats[r.expertId] = { name: r.expertName || 'Unknown', total: 0, sum: 0 };
+        stats[r.expertId] = { name: r.expertName || 'Unknown', total: 0, sum: 0, avg: 0 };
       }
       stats[r.expertId].total++;
       stats[r.expertId].sum += r.ratingScore;

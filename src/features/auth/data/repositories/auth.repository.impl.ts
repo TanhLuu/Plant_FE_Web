@@ -1,4 +1,4 @@
-import { authRemoteDataSource } from '../datasources/auth.remote-datasource';
+import { authRemoteDataSource, ForgotPasswordResponse, ResetPasswordRequest } from '../datasources/auth.remote-datasource';
 import { AuthRepository } from '../../domain/repositories/auth.repository.interface';
 import { AuthResponse, LoginRequest, User } from '../models/auth.model';
 
@@ -37,6 +37,18 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   async createExpert(data: { fullName: string; email: string }): Promise<{ userId: number; email: string; message: string }> {
     return authRemoteDataSource.createExpert(data);
+  }
+
+  async forgotPassword(email: string): Promise<ForgotPasswordResponse> {
+    return authRemoteDataSource.forgotPassword(email);
+  }
+
+  async resetPassword(data: ResetPasswordRequest): Promise<ForgotPasswordResponse> {
+    return authRemoteDataSource.resetPassword(data);
+  }
+
+  async resendVerificationCode(email: string): Promise<ForgotPasswordResponse> {
+    return authRemoteDataSource.resendVerificationCode(email);
   }
 }
 

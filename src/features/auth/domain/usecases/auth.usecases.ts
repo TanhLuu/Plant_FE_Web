@@ -48,3 +48,15 @@ export const changePasswordUseCase = async (data: { currentPassword: string; new
 export const createExpertUseCase = async (data: { fullName: string; email: string }) => {
   return authRepository.createExpert(data);
 };
+
+export const forgotPasswordUseCase = async (email: string) => {
+  return authRepository.forgotPassword(email);
+};
+
+export const resetPasswordUseCase = async (data: { email: string; code: string; newPassword: string }) => {
+  return authRepository.resetPassword(data);
+};
+
+export const resendVerificationCodeUseCase = async (email: string) => {
+  return authRepository.resendVerificationCode(email);
+};

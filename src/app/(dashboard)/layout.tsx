@@ -60,11 +60,12 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     try {
       await logoutUseCase();
+    } catch {
+      // API failed, but still logout locally
+    } finally {
       logout();
       toast.success('Đăng xuất thành công!');
       router.push('/auth/login');
-    } catch {
-      toast.error('Đăng xuất thất bại');
     }
   };
 

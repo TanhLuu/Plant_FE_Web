@@ -2,6 +2,16 @@ import { apiClient } from '@/core/network';
 import { API_ENDPOINTS } from '@/core/constants';
 import { AuthResponse, LoginRequest, User, RefreshTokenRequest } from '../models/auth.model';
 
+export interface ForgotPasswordResponse {
+  message: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  code: string;
+  newPassword: string;
+}
+
 export const authRemoteDataSource = {
   async login(data: LoginRequest): Promise<AuthResponse> {
     return apiClient.post<AuthResponse>(API_ENDPOINTS.auth.login, data);
@@ -13,6 +23,18 @@ export const authRemoteDataSource = {
 
   async logout(): Promise<void> {
     return apiClient.post(API_ENDPOINTS.auth.logout);
+  },
+
+  async forgotPassword(email: string): Promise<ForgotPasswordResponse> {
+    return apiClient.post<ForgotPasswordResponse>(API_ENDPOINTS.auth.forgotPassword, { email });
+  },
+
+  async resetPassword(data: ResetPasswordRequest): Promise<ForgotPasswordResponse> {
+    return apiClient.post<ForgotPasswordResponse>(API_ENDPOINTS.auth.resetPassword, data);
+  },
+
+  async resendVerificationCode(email: string): Promise<ForgotPasswordResponse> {
+    return apiClient.post<ForgotPasswordResponse>(API_ENDPOINTS.auth.resendCode, { email });
   },
 
   async getCurrentUser(): Promise<User> {
