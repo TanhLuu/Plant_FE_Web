@@ -22,6 +22,7 @@ import {
   CornerDownLeft,
   RefreshCw,
   Lock,
+  X,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -75,6 +76,44 @@ function fmtTime(s: string) {
   return new Date(s).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 }
 
+// ─── Image Lightbox ───────────────────────────────────────────────────────────
+
+function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 z-10 flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+        aria-label="Đóng"
+      >
+        <X className="w-5 h-5" />
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt="Ảnh phóng to"
+        className="max-w-[95vw] max-h-[95vh] object-contain rounded-lg shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </div>
+  );
+}
+
 // ─── Atomic UI pieces ─────────────────────────────────────────────────────────
 
 function SeverityBadge({ severity }: { severity: string }) {
@@ -110,7 +149,16 @@ function MetaItem({ icon: Icon, label, value }: { icon: React.ElementType; label
   );
 }
 
-function ChatBubble({ message, isOwn }: { message: ChatMessage; isOwn: boolean }) {
+function ChatBubble({
+  message,
+  isOwn,
+  onImageClick,
+}: {
+  message: ChatMessage;
+  isOwn: boolean;
+  onImageClick: (src: string) => void;
+}) {
+  const hasAttachment = !!message.attachmentUrl && message.attachmentUrl.length > 0;
   return (
     <div className={`flex items-end gap-2 ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
       <div className={`w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold ${isOwn ? 'bg-gradient-to-br from-green-400 to-emerald-600 text-white' : 'bg-gradient-to-br from-blue-200 to-indigo-300 text-blue-800'}`}>
@@ -118,9 +166,27 @@ function ChatBubble({ message, isOwn }: { message: ChatMessage; isOwn: boolean }
       </div>
       <div className={`max-w-[68%] flex flex-col gap-0.5 ${isOwn ? 'items-end' : 'items-start'}`}>
         {!isOwn && <span className="text-xs text-gray-400 ml-1 font-medium">{message.senderName}</span>}
-        <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isOwn ? 'bg-gradient-to-br from-green-500 to-emerald-600 text-white rounded-br-sm shadow-sm' : 'bg-white text-gray-800 border border-gray-100 rounded-bl-sm shadow-sm'}`}>
-          {message.content}
-        </div>
+        {hasAttachment && (
+          <button
+            type="button"
+            onClick={() => onImageClick(message.attachmentUrl!)}
+            className={`block overflow-hidden rounded-2xl border ${isOwn ? 'border-emerald-200' : 'border-gray-100'} shadow-sm hover:opacity-95 active:scale-[0.99] transition-all p-0 cursor-zoom-in`}
+            title="Bấm để xem ảnh phóng to"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={message.attachmentUrl!}
+              alt="Ảnh đính kèm"
+              className="block max-w-full max-h-72 object-cover"
+              loading="lazy"
+            />
+          </button>
+        )}
+        {message.content && message.content.trim().length > 0 && (
+          <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isOwn ? 'bg-gradient-to-br from-green-500 to-emerald-600 text-white rounded-br-sm shadow-sm' : 'bg-white text-gray-800 border border-gray-100 rounded-bl-sm shadow-sm'}`}>
+            {message.content}
+          </div>
+        )}
         <span className="text-xs text-gray-400 px-1">{fmtTime(message.createdAt)}</span>
       </div>
     </div>
@@ -139,6 +205,8 @@ function ChatPanel({
   onChangeMessage,
   onSend,
   chatEndRef,
+  currentUserId,
+  onImageClick,
 }: {
   messages: ChatMessage[];
   isLoading: boolean;
@@ -149,6 +217,8 @@ function ChatPanel({
   onChangeMessage: (v: string) => void;
   onSend: () => void;
   chatEndRef: React.RefObject<HTMLDivElement>;
+  currentUserId: number | null;
+  onImageClick: (src: string) => void;
 }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -194,7 +264,12 @@ function ChatPanel({
           </div>
         ) : (
           messages.map((msg) => (
-            <ChatBubble key={msg.id} message={msg} isOwn={msg.senderId !== undefined && !msg.senderName?.toLowerCase().includes('user')} />
+            <ChatBubble
+              key={msg.id}
+              message={msg}
+              isOwn={currentUserId != null && msg.senderId === currentUserId}
+              onImageClick={onImageClick}
+            />
           ))
         )}
         <div ref={chatEndRef} />
@@ -253,6 +328,7 @@ export default function ExpertConsultationDetailPage() {
   const [newMessage, setNewMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isSignalRConnected, setIsSignalRConnected] = useState(false);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   // ── Form ──────────────────────────────────────────────────────────────────
 
@@ -609,6 +685,8 @@ export default function ExpertConsultationDetailPage() {
             onChangeMessage={setNewMessage}
             onSend={handleSendMessage}
             chatEndRef={chatEndRef}
+            currentUserId={user?.id ?? null}
+            onImageClick={setLightboxSrc}
           />
 
           {/* Complete form */}
@@ -771,7 +849,14 @@ export default function ExpertConsultationDetailPage() {
           onChangeMessage={() => {}}
           onSend={() => {}}
           chatEndRef={chatEndRef}
+          currentUserId={user?.id ?? null}
+          onImageClick={setLightboxSrc}
         />
+      )}
+
+      {/* ── Lightbox for full-screen image preview ── */}
+      {lightboxSrc && (
+        <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
       )}
     </div>
   );
