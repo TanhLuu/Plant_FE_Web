@@ -1,9 +1,12 @@
-import { Consultation, ExpertRequest } from '../../data/models/consultation.model';
+import { Consultation, CreateConsultationRequest, CompleteConsultationRequest } from '../../data/models/consultation.model';
 
 export interface ConsultationRepository {
-  getConsultations(): Promise<Consultation[]>;
+  createConsultation(dto: CreateConsultationRequest): Promise<Consultation>;
+  getMyConsultations(): Promise<Consultation[]>;
   getConsultationById(id: number): Promise<Consultation>;
-  getExpertRequests(): Promise<ExpertRequest[]>;
-  acceptExpertRequest(id: number): Promise<ExpertRequest>;
-  completeExpertRequest(id: number): Promise<ExpertRequest>;
+  getAllRequests(): Promise<Consultation[]>;
+  getMyExpertRequests(): Promise<Consultation[]>;
+  acceptConsultation(id: number): Promise<void>;
+  completeConsultation(id: number, dto: CompleteConsultationRequest): Promise<void>;
+  getAdminConsultations(): Promise<Consultation[]>;
 }

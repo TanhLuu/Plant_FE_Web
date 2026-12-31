@@ -1,6 +1,5 @@
 import { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
-import Cookies from 'js-cookie';
-import { AUTH_COOKIES } from '@/core/constants';
+import { session } from '@/core/auth/session';
 
 export const authInterceptor = (axiosInstance: AxiosInstance) => {
   axiosInstance.interceptors.request.use(
@@ -10,7 +9,7 @@ export const authInterceptor = (axiosInstance: AxiosInstance) => {
       const isExcluded = excludedPaths.some((path) => config.url?.includes(path));
 
       if (!isExcluded) {
-        const token = Cookies.get(AUTH_COOKIES.accessToken);
+        const token = session.getAccessToken();
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
         }

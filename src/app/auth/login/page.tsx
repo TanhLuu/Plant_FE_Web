@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import {
   Loader2,
@@ -22,7 +21,7 @@ import {
 } from 'lucide-react';
 import { loginUseCase } from '@/features/auth/domain/usecases/auth.usecases';
 import { useAuth } from '@/core/store/auth.store';
-import { AUTH_COOKIES } from '@/core/constants';
+import { session } from '@/core/auth/session';
 
 const loginSchema = z.object({
   email: z.string().email('Email không hợp lệ'),
@@ -39,8 +38,8 @@ const features = [
   },
   {
     icon: BarChart3,
-    title: 'Phân tích AI',
-    desc: 'Theo dõi thống kê và lịch chăm sóc được đề xuất bởi AI',
+    title: 'Thống kê & đánh giá',
+    desc: 'Theo dõi số liệu tổng quan và đánh giá dành cho chuyên gia',
   },
   {
     icon: ShieldCheck,
@@ -76,8 +75,7 @@ export default function LoginPage() {
       const role = (response.user.role || '').toLowerCase();
       if (role !== 'admin' && role !== 'expert') {
         toast.error('Tài khoản này không có quyền truy cập trang quản trị');
-        Cookies.remove(AUTH_COOKIES.accessToken);
-        Cookies.remove(AUTH_COOKIES.refreshToken);
+        session.clear();
         return;
       }
 
@@ -255,21 +253,10 @@ export default function LoginPage() {
               )}
             </div>
 
-            {/* Remember + forgot */}
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2 cursor-pointer text-gray-600">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
-                />
-                Ghi nhớ đăng nhập
-              </label>
+            {/* Forgot password */}
+            <div className="flex justify-end text-sm">
               <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  toast.info('Vui lòng liên hệ quản trị viên để đặt lại mật khẩu');
-                }}
+                href="/auth/forgot-password"
                 className="text-green-600 hover:text-green-700 font-medium"
               >
                 Quên mật khẩu?

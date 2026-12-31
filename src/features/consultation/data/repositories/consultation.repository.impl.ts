@@ -1,26 +1,38 @@
 import { consultationRemoteDataSource } from '../datasources/consultation.remote-datasource';
 import { ConsultationRepository } from '../../domain/repositories/consultation.repository.interface';
-import { Consultation, ExpertRequest } from '../models/consultation.model';
+import { Consultation, CreateConsultationRequest, CompleteConsultationRequest } from '../models/consultation.model';
 
 export class ConsultationRepositoryImpl implements ConsultationRepository {
-  async getConsultations(): Promise<Consultation[]> {
-    return consultationRemoteDataSource.getConsultations();
+  async createConsultation(dto: CreateConsultationRequest): Promise<Consultation> {
+    return consultationRemoteDataSource.createConsultation(dto);
+  }
+
+  async getMyConsultations(): Promise<Consultation[]> {
+    return consultationRemoteDataSource.getMyConsultations();
   }
 
   async getConsultationById(id: number): Promise<Consultation> {
     return consultationRemoteDataSource.getConsultationById(id);
   }
 
-  async getExpertRequests(): Promise<ExpertRequest[]> {
-    return consultationRemoteDataSource.getExpertRequests();
+  async getAllRequests(): Promise<Consultation[]> {
+    return consultationRemoteDataSource.getAllRequests();
   }
 
-  async acceptExpertRequest(id: number): Promise<ExpertRequest> {
-    return consultationRemoteDataSource.acceptExpertRequest(id);
+  async getMyExpertRequests(): Promise<Consultation[]> {
+    return consultationRemoteDataSource.getMyExpertRequests();
   }
 
-  async completeExpertRequest(id: number): Promise<ExpertRequest> {
-    return consultationRemoteDataSource.completeExpertRequest(id);
+  async acceptConsultation(id: number): Promise<void> {
+    return consultationRemoteDataSource.acceptConsultation(id);
+  }
+
+  async completeConsultation(id: number, dto: CompleteConsultationRequest): Promise<void> {
+    return consultationRemoteDataSource.completeConsultation(id, dto);
+  }
+
+  async getAdminConsultations(): Promise<Consultation[]> {
+    return consultationRemoteDataSource.getAdminConsultations();
   }
 }
 

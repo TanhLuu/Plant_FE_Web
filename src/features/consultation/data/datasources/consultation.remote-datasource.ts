@@ -1,9 +1,13 @@
 import { apiClient } from '@/core/network';
 import { API_ENDPOINTS } from '@/core/constants';
-import { Consultation, ExpertRequest } from '../models/consultation.model';
+import { Consultation, CreateConsultationRequest, CompleteConsultationRequest } from '../models/consultation.model';
 
 export const consultationRemoteDataSource = {
-  async getConsultations(): Promise<Consultation[]> {
+  async createConsultation(dto: CreateConsultationRequest): Promise<Consultation> {
+    return apiClient.post<Consultation>(API_ENDPOINTS.consultations.list, dto);
+  },
+
+  async getMyConsultations(): Promise<Consultation[]> {
     return apiClient.get<Consultation[]>(API_ENDPOINTS.consultations.list);
   },
 
@@ -11,15 +15,25 @@ export const consultationRemoteDataSource = {
     return apiClient.get<Consultation>(API_ENDPOINTS.consultations.byId(id));
   },
 
-  async getExpertRequests(): Promise<ExpertRequest[]> {
-    return apiClient.get<ExpertRequest[]>(API_ENDPOINTS.expert.requests);
+  // Admin: lấy tất cả đơn tư vấn
+  async getAllRequests(): Promise<Consultation[]> {
+    return apiClient.get<Consultation[]>('/api/expert/requests');
   },
 
-  async acceptExpertRequest(id: number): Promise<ExpertRequest> {
-    return apiClient.put<ExpertRequest>(API_ENDPOINTS.expert.accept(id));
+  // Expert: lấy đơn của mình và đơn Pending
+  async getMyExpertRequests(): Promise<Consultation[]> {
+    return apiClient.get<Consultation[]>('/api/expert/my-requests');
   },
 
-  async completeExpertRequest(id: number): Promise<ExpertRequest> {
-    return apiClient.put<ExpertRequest>(API_ENDPOINTS.expert.complete(id));
+  async acceptConsultation(id: number): Promise<void> {
+    return apiClient.put<void>(API_ENDPOINTS.expert.accept(id));
+  },
+
+  async completeConsultation(id: number, dto: CompleteConsultationRequest): Promise<void> {
+    return apiClient.put<void>(API_ENDPOINTS.expert.complete(id), dto);
+  },
+
+  async getAdminConsultations(): Promise<Consultation[]> {
+    return apiClient.get<Consultation[]>('/api/expert/requests');
   },
 };
