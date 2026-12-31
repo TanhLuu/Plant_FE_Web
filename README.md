@@ -1,6 +1,6 @@
 # PlantCare Admin Web
 
-Ứng dụng web **quản trị** dành cho **Admin** và **Chuyên gia (Expert)** của hệ thống PlantCare, xây dựng với Next.js 14 và TypeScript theo cấu trúc Feature-based Clean Architecture.
+Ứng dụng web **quản trị** dành cho **Admin** và **Chuyên gia (Expert)** của hệ thống PlantCare, xây dựng với Next.js 16 và TypeScript theo cấu trúc Feature-based Clean Architecture.
 
 ## Phạm vi
 
@@ -8,35 +8,30 @@ Trang web này **chỉ dành cho Admin/Expert**. Người dùng thường (role 
 
 - Quản lý tư vấn từ người dùng (xem, nhận, hoàn thành)
 - Thống kê tổng quan hệ thống
-- Theo dõi thông báo & insights từ AI
-- Quản lý lịch chăm sóc được AI đề xuất
+- Quản lý loài cây, triệu chứng và người dùng (Admin)
+- Hồ sơ và đánh giá chuyên gia
 
 ## Cấu trúc Project
 
 ```
 src/
-├── app/                      # Next.js App Router
-│   ├── (dashboard)/          # Dashboard layout group (yêu cầu role admin/expert)
-│   │   ├── dashboard/        # Thống kê admin
-│   │   ├── consultations/    # Danh sách + chi tiết tư vấn
-│   │   ├── notifications/    # Trang thông báo
-│   │   └── ai-insights/      # AI stats & schedule
-│   ├── auth/
-│   │   └── login/            # Trang đăng nhập (chỉ admin/expert)
-│   ├── layout.tsx            # Root layout
-│   └── page.tsx              # Trang chủ
-├── core/                     # Core utilities
-│   ├── constants/            # API endpoints, auth constants
+├── app/
+│   ├── (dashboard)/          # Yêu cầu role admin/expert
+│   │   ├── dashboard/        # Thống kê tổng quan
+│   │   ├── admin/            # users, consultations, ratings (chỉ admin)
+│   │   ├── expert/           # consultations (chat), profile, ratings
+│   │   ├── species/          # Quản lý loài cây (chỉ admin)
+│   │   ├── symptoms/         # Quản lý triệu chứng (chỉ admin)
+│   │   └── profile/          # Tài khoản
+│   └── auth/                 # login, forgot-password
+├── core/
+│   ├── auth/                 # Lưu phiên đăng nhập (cookie)
+│   ├── constants/            # API endpoints, role
 │   ├── errors/               # Error classes
-│   ├── network/              # API client (axios)
-│   └── store/                # Zustand stores (auth)
-├── features/                 # Feature modules
-│   ├── auth/                 # login, logout, getCurrentUser
-│   ├── plants/               # read-only plant + species
-│   ├── care/                 # read-only care logs & symptoms
-│   ├── ai/                   # AI stats & schedule
-│   ├── consultation/         # consultations + expert accept/complete
-│   └── notification/         # notifications + admin stats
+│   ├── network/              # Axios client, tự làm mới token
+│   └── store/                # AuthProvider (React Context)
+├── features/                 # auth, care, chat, consultation, dashboard,
+│                             # expert, plants, species, symptom
 └── lib/                      # Shared utilities
 ```
 
@@ -56,65 +51,41 @@ npm run dev
 npm run build
 ```
 
-## API Endpoints đang sử dụng
+Cần backend [PRM_Plant_BE_Microservice](https://github.com/TanhLuu/PRM_Plant_BE_Microservice) đang chạy; web gọi API qua gateway. Danh sách endpoint nằm trong `src/core/constants/api.constants.ts`.
 
-### Auth (Admin/Expert login)
-- POST `/api/auth/login` - Đăng nhập
-- POST `/api/auth/refresh` - Làm mới token
-- POST `/api/auth/logout` - Đăng xuất
-- GET `/api/users/me` - Thông tin user hiện tại
+## Kiểm tra
 
-### Plants (read-only)
-- GET `/api/plants` - Danh sách cây
-- GET `/api/plants/{id}` - Chi tiết cây
-- GET `/api/species` - Danh sách loài
-- GET `/api/species/{id}` - Chi tiết loài
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-### Care (read-only)
-- GET `/api/care/{plantId}/logs` - Lịch sử chăm sóc
-- GET `/api/care/{plantId}/symptoms` - Triệu chứng của cây
-- GET `/api/care/symptoms` - Danh sách triệu chứng
+## Phiên đăng nhập
 
-### AI (analytics)
-- GET `/api/ai-assistant/stats` - Thống kê AI
-- GET `/api/ai-assistant/schedule` - Lịch chăm sóc
-
-### Consultation
-- GET `/api/consultations` - Danh sách tư vấn
-- GET `/api/consultations/{id}` - Chi tiết
-- GET `/api/expert/requests` - Yêu cầu chờ expert
-- PUT `/api/expert/{id}/accept` - Expert nhận
-- PUT `/api/expert/{id}/complete` - Expert hoàn thành
-
-### Notifications
-- GET `/api/notifications` - Danh sách
-- GET `/api/notifications/unread` - Chưa đọc
-- GET `/api/notifications/unread/count` - Số lượng chưa đọc
-- PUT `/api/notifications/{id}/read` - Đánh dấu đã đọc
-- PUT `/api/notifications/read-all` - Đánh dấu tất cả
-
-### Admin
-- GET `/api/admin/stats` - Thống kê tổng quan
-- GET `/api/admin/consultations` - Tất cả tư vấn
-- GET `/api/admin/consultations/pending/count` - Số tư vấn chờ
-
-### Health
-- GET `/api/health` - Health check
+- Khi access token hết hạn, client làm mới token một lần cho tất cả request đang chờ rồi gửi lại.
+- Nếu không làm mới được, phiên bị xóa và người dùng quay về trang đăng nhập.
+- Token nằm trong cookie do JavaScript đọc được (`SameSite=Strict`, `Secure` khi chạy HTTPS), nên vẫn cần chống XSS. Hướng cải tiến: chuyển refresh token sang cookie `HttpOnly` do backend đặt.
 
 ## Role Guard
 
 Layout `(dashboard)/layout.tsx` sẽ tự động:
 - Redirect về `/auth/login` nếu chưa đăng nhập
 - Logout + redirect nếu role không phải `admin` hoặc `expert`
+- Chuyển chuyên gia về `/dashboard` nếu mở trang chỉ dành cho admin
+
+Đây chỉ là lớp giao diện; quyền truy cập thật sự do backend kiểm tra.
 
 ## Công nghệ sử dụng
 
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 16 (App Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
-- **State Management**: Zustand
+- **State Management**: React Context
 - **Form Handling**: React Hook Form + Zod
 - **HTTP Client**: Axios
+- **Realtime**: SignalR
 - **UI Components**: Lucide React
 - **Notifications**: Sonner (toast)
 - **Auth Storage**: js-cookie

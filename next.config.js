@@ -1,3 +1,5 @@
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:52020';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -5,11 +7,11 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:52020/api/:path*',
+        destination: `${apiUrl}/api/:path*`,
       },
       {
         source: '/hubs/:path*',
-        destination: 'http://localhost:52020/hubs/:path*',
+        destination: `${apiUrl}/hubs/:path*`,
       },
     ];
   },

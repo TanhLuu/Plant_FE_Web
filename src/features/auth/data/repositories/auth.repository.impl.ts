@@ -7,8 +7,8 @@ export class AuthRepositoryImpl implements AuthRepository {
     return authRemoteDataSource.login(data);
   }
 
-  async logout(): Promise<void> {
-    return authRemoteDataSource.logout();
+  async logout(refreshToken: string): Promise<void> {
+    return authRemoteDataSource.logout(refreshToken);
   }
 
   async getCurrentUser(): Promise<User> {

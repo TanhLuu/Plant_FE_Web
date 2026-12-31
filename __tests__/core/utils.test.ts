@@ -15,7 +15,7 @@ describe('Utils', () => {
     });
 
     it('should filter out falsy values', () => {
-      const result = cn('base-class', false && 'ignored-class', undefined && 'also-ignored');
+      const result = cn('base-class', false, undefined);
       expect(result).toBe('base-class');
     });
 

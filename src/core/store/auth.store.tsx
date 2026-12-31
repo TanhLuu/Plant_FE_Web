@@ -1,8 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import Cookies from 'js-cookie';
-import { AUTH_COOKIES } from '@/core/constants';
+import { session } from '@/core/auth/session';
 import { User } from '@/features/auth/data/models/auth.model';
 import { normalizeRole } from '@/features/auth/data/models/auth.model';
 import { getCurrentUserUseCase } from '@/features/auth/domain/usecases/auth.usecases';
@@ -29,7 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const token = Cookies.get(AUTH_COOKIES.accessToken);
+    const token = session.getAccessToken();
     if (!token) {
       setIsLoading(false);
       return;
@@ -44,8 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         if (!cancelled) {
-          Cookies.remove(AUTH_COOKIES.accessToken);
-          Cookies.remove(AUTH_COOKIES.refreshToken);
+          session.clear();
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -66,8 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    Cookies.remove(AUTH_COOKIES.accessToken);
-    Cookies.remove(AUTH_COOKIES.refreshToken);
+    session.clear();
     setUserState(null);
   }, []);
 

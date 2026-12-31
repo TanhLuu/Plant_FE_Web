@@ -60,12 +60,6 @@ export const API_ENDPOINTS = {
     complete: (id: number) => `/api/expert/${id}/complete`,
   },
 
-  // ============ AI ASSISTANT ENDPOINTS (admin/expert analytics) ============
-  aiAssistant: {
-    stats: '/api/ai-assistant/stats',
-    schedule: '/api/ai-assistant/schedule',
-  },
-
   // ============ NOTIFICATION ENDPOINTS ============
   notifications: {
     list: '/api/notifications',

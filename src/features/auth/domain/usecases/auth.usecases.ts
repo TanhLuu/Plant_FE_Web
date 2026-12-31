@@ -1,23 +1,21 @@
-import Cookies from 'js-cookie';
-import { AUTH_COOKIES } from '@/core/constants';
+import { session } from '@/core/auth/session';
 import { authRepository } from '../../data/repositories/auth.repository.impl';
 import { LoginRequest } from '../../data/models/auth.model';
 
 export const loginUseCase = async (data: LoginRequest) => {
   const response = await authRepository.login(data);
 
-  Cookies.set(AUTH_COOKIES.accessToken, response.accessToken);
-  Cookies.set(AUTH_COOKIES.refreshToken, response.refreshToken);
+  session.save(response);
 
   return response;
 };
 
 export const logoutUseCase = async () => {
+  const refreshToken = session.getRefreshToken();
   try {
-    await authRepository.logout();
+    if (refreshToken) await authRepository.logout(refreshToken);
   } finally {
-    Cookies.remove(AUTH_COOKIES.accessToken);
-    Cookies.remove(AUTH_COOKIES.refreshToken);
+    session.clear();
   }
 };
 

@@ -1,6 +1,5 @@
 import * as signalR from '@microsoft/signalr';
-import Cookies from 'js-cookie';
-import { AUTH_COOKIES } from '@/core/constants';
+import { session } from '@/core/auth/session';
 import { ChatMessage, SendMessageRequest } from '../models/chat.model';
 
 const HUB_URL = '/hubs/chat';
@@ -17,38 +16,26 @@ class ChatSignalrDatasource {
       return;
     }
 
-    const token = Cookies.get(AUTH_COOKIES.accessToken);
-
     this.connection = new signalR.HubConnectionBuilder()
       .withUrl(HUB_URL, {
-        accessTokenFactory: () => token || '',
+        accessTokenFactory: () => session.getAccessToken() ?? '',
         transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling,
       })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
-      .configureLogging(signalR.LogLevel.Information)
+      .configureLogging(signalR.LogLevel.Warning)
       .build();
 
     this.connection.on('ReceiveMessage', (message: ChatMessage) => {
       this.messageCallbacks.forEach((cb) => cb(message));
     });
 
-    this.connection.onreconnecting(() => {
-      console.log('[SignalR] Reconnecting...');
-    });
-
     this.connection.onreconnected(async () => {
-      console.log('[SignalR] Reconnected');
       if (this.currentConsultationId !== null) {
         await this.joinConsultation(this.currentConsultationId);
       }
     });
 
-    this.connection.onclose((error) => {
-      console.log('[SignalR] Connection closed', error);
-    });
-
     await this.connection.start();
-    console.log('[SignalR] Connected');
   }
 
   async stop(): Promise<void> {

@@ -103,7 +103,7 @@ function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
       >
         <X className="w-5 h-5" />
       </button>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      { }
       <img
         src={src}
         alt="Ảnh phóng to"
@@ -173,7 +173,7 @@ function ChatBubble({
             className={`block overflow-hidden rounded-2xl border ${isOwn ? 'border-emerald-200' : 'border-gray-100'} shadow-sm hover:opacity-95 active:scale-[0.99] transition-all p-0 cursor-zoom-in`}
             title="Bấm để xem ảnh phóng to"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img
               src={message.attachmentUrl!}
               alt="Ảnh đính kèm"
@@ -405,8 +405,10 @@ export default function ExpertConsultationDetailPage() {
 
   // ── SignalR (only for Accepted) ───────────────────────────────────────────
 
+  const isChatOpen = consultation?.status === 'Accepted';
+
   useEffect(() => {
-    if (!consultation || consultation.status !== 'Accepted') return;
+    if (!isChatOpen) return;
 
     let mounted = true;
 
@@ -432,7 +434,7 @@ export default function ExpertConsultationDetailPage() {
       chatSignalrDatasource.leaveConsultation(consultationId);
       setIsSignalRConnected(false);
     };
-  }, [consultation?.status, consultationId]);
+  }, [isChatOpen, consultationId]);
 
   // ── Scroll to bottom on new messages ─────────────────────────────────────
 

@@ -45,6 +45,13 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
 
+  const isAllowed =
+    user?.role === 'admin' ||
+    (!pathname.startsWith('/admin') &&
+      navigation.every(
+        (item) => !pathname.startsWith(item.href) || item.roles.includes(user?.role as UserRole)
+      ));
+
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.push('/auth/login');
@@ -54,8 +61,10 @@ export default function DashboardLayout({
       toast.error('Bạn không có quyền truy cập trang quản trị');
       logout();
       router.push('/auth/login');
+    } else if (!isLoading && !isAllowed) {
+      router.replace('/dashboard');
     }
-  }, [isAuthenticated, isLoading, user, router, logout]);
+  }, [isAuthenticated, isLoading, isAllowed, user, router, logout]);
 
   const handleLogout = async () => {
     try {
@@ -77,7 +86,7 @@ export default function DashboardLayout({
     );
   }
 
-  if (!isAuthenticated || !user || (user.role !== 'admin' && user.role !== 'expert')) {
+  if (!isAuthenticated || !user || (user.role !== 'admin' && user.role !== 'expert') || !isAllowed) {
     return null;
   }
 
